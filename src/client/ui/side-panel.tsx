@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 
 import type { Agent, Room } from '../../shared/types.ts';
+import type { Manner } from '../scene/manner.ts';
 import type { Meeting } from '../scene/meeting.ts';
 import { AgentPanel } from './panel/agent-panel.tsx';
 import { RecruitPanel } from './recruit/recruit-panel.tsx';
@@ -8,6 +9,7 @@ import { RecruitPanel } from './recruit/recruit-panel.tsx';
 interface Props {
   room: Room;
   agent: Agent | undefined;
+  manner: Manner | null;
   /** A new project comes before everybody who works already. */
   meeting: Meeting | null;
   onMeeting: (meeting: Meeting | null) => void;
@@ -16,7 +18,8 @@ interface Props {
 }
 
 /** What covers one side of the world: an agent, or the plan of a new project. */
-export function SidePanel({ room, agent, meeting, onMeeting, onSelect, onConnect }: Props) {
+export function SidePanel(props: Props) {
+  const { room, agent, manner, meeting, onMeeting, onSelect, onConnect } = props;
   return (
     <AnimatePresence>
       {meeting && (
@@ -36,6 +39,7 @@ export function SidePanel({ room, agent, meeting, onMeeting, onSelect, onConnect
           key="panel"
           agent={agent}
           accounts={room.accounts}
+          manner={manner}
           onClose={() => onSelect(null)}
           onSelect={onSelect}
           onConnect={onConnect}

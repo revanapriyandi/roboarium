@@ -87,7 +87,10 @@ export function createWalker(isCalm: boolean) {
   return {
     root: visitor.root,
     at,
+    hold: visitor.hold,
     isSitting: (): boolean => seat !== null,
+    /** On the way to a point, and not there yet. */
+    isGoing: (): boolean => goal !== null,
     /** Wants to go on, and something is in the way. Also for somebody who slides along it. */
     isPushing: (): boolean => isPushing,
     sitOn: (next: Seat): void => {

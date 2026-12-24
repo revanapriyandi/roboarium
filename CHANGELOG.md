@@ -2,11 +2,22 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-25
 
 ### Added
 
+- Talking to an agent as a person does: with the phone while you stand, with a laptop on your knees while you sit, and next to an agent you walk round its desk, bend down to its screen and see its words in a bubble.
 - A page at `/about` that says what Roboarium is and why somebody signs in, without an account.
+
+### Changed
+
+- `npx roboarium connect` remembers the server, and its hints name the command that works without an installation.
+
+### Fixed
+
+- The command from the page works again on a computer that has moved in with it before.
+- When the light changes, the city no longer repeats the last command, such as going to a floor.
+- Steps of an agent stand below each other again.
 
 ## [0.1.1] - 2026-12-25
 

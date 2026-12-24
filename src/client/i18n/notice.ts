@@ -75,7 +75,7 @@ const en: Record<NoticeName, NoticeText> = {
         title: 'Taking it back',
         short: 'Stop, lock out, sign out, delete',
         points: [
-          'Ctrl+C in the terminal where “roboarium connect” runs, and nothing is sent any more.',
+          'Ctrl+C in the terminal where “npx roboarium connect” runs, and nothing is sent any more.',
           'On your computer: access card, “Take access away”. That device is locked out within a second.',
           'Signing out also destroys the key to your building in this browser.',
           'Your name in the menu, “Delete account”: everything the server kept about you is gone, with no copy in Roboarium.',
@@ -210,7 +210,7 @@ const id: Record<NoticeName, NoticeText> = {
         title: 'Menarik kembali',
         short: 'Hentikan, cabut akses, keluar, hapus',
         points: [
-          'Tekan Ctrl+C di terminal tempat “roboarium connect” berjalan, dan tidak ada lagi yang dikirim.',
+          'Tekan Ctrl+C di terminal tempat “npx roboarium connect” berjalan, dan tidak ada lagi yang dikirim.',
           'Di komputer Anda: kartu akses, “Cabut akses”. Perangkat itu terkunci di luar dalam hitungan detik.',
           'Keluar dari akun juga memusnahkan kunci gedung Anda di browser ini.',
           'Nama Anda di menu, “Hapus akun”: semua yang disimpan server tentang Anda hilang, tanpa salinan di Roboarium.',

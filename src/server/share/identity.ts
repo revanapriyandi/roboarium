@@ -14,6 +14,8 @@ export interface Identity {
   key: string;
   /** The devices that the owner let in. */
   guests: Device[];
+  /** Where this computer was shown last, so that nobody has to type it again. */
+  relay?: string;
 }
 
 const isSecret = (value: unknown): value is string =>
@@ -36,9 +38,16 @@ function isGuest(value: unknown): value is Device {
 /** Null when there is none, or when it cannot be read right now. */
 export function knownIdentity(): Identity | null {
   try {
-    const { owner, key, guests } = JSON.parse(readFileSync(pathOf(), 'utf8')) as Partial<Identity>;
+    const { owner, key, guests, relay } = JSON.parse(
+      readFileSync(pathOf(), 'utf8'),
+    ) as Partial<Identity>;
     if (!isSecret(owner) || !isSecret(key)) return null;
-    return { owner, key, guests: Array.isArray(guests) ? guests.filter(isGuest) : [] };
+    const known: Identity = {
+      owner,
+      key,
+      guests: Array.isArray(guests) ? guests.filter(isGuest) : [],
+    };
+    return typeof relay === 'string' ? { ...known, relay } : known;
   } catch {
     return null;
   }

@@ -7,7 +7,7 @@ const MARKS = { done: 'done', doing: 'edit', todo: 'wait' } as const;
 
 export function DetailSections({ detail }: { detail: AgentDetail }) {
   const { t } = useLanguage();
-  const { todos, steps, files, brief } = detail;
+  const { todos, steps, files } = detail;
   return (
     <div className="sections">
       {todos.length > 0 && (
@@ -42,12 +42,6 @@ export function DetailSections({ detail }: { detail: AgentDetail }) {
               </li>
             ))}
           </ul>
-        </details>
-      )}
-      {brief && (
-        <details>
-          <summary>{t('panel.brief')}</summary>
-          <p className="brief">{brief}</p>
         </details>
       )}
     </div>

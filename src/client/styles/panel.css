@@ -77,20 +77,12 @@
   white-space: nowrap;
 }
 
-.said {
-  max-height: 11rem;
-  overflow-y: auto;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 .notice {
   padding: 10px 12px;
   border-radius: var(--small);
   white-space: pre-line;
 }
 
-.notice.you,
 .permit {
   background: var(--signal);
   color: var(--on-signal);

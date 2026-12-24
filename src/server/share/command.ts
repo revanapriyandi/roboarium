@@ -6,7 +6,7 @@ import { renderUnicodeCompact } from 'uqr';
 
 import { roboariumHome } from '../control/home.ts';
 import { type Identity, knownIdentity, linkOf, writeIdentity } from './identity.ts';
-import { joinBuilding } from './pair.ts';
+import { joinBuilding, TooOld } from './pair.ts';
 import { type Local, share } from './sharing.ts';
 
 /** The Roboarium that runs on this computer already, if there is one. */
@@ -78,6 +78,19 @@ async function wantsAccount(relay: string, owner: string): Promise<boolean> {
   }
 }
 
+/** The same command works again, for a computer that has moved in with it before. */
+async function moveIn(relay: string, known: Identity, secret: string): Promise<Identity> {
+  try {
+    const identity = await joinBuilding(relay, known, secret, askOwner);
+    console.log('  Done. Your building opens in the browser now.');
+    return identity;
+  } catch (error) {
+    if (!(error instanceof TooOld) || (await wantsAccount(relay, known.owner))) throw error;
+    console.log('\n  This computer is in your building already.');
+    return known;
+  }
+}
+
 /** With the secret from the page, this computer moves into the building of an account first. */
 export async function connect(
   local: Local,
@@ -85,13 +98,9 @@ export async function connect(
   known: Identity,
   secret?: string,
 ): Promise<void> {
-  let identity = known;
-  if (secret) {
-    identity = await joinBuilding(relay, known, secret, askOwner);
-    writeIdentity(identity);
-    console.log('  Done. Your building opens in the browser now.');
-  }
+  const identity = { ...(secret ? await moveIn(relay, known, secret) : known), relay };
   if (await wantsAccount(relay, identity.owner)) throw new Error(signInFirst(relay));
+  writeIdentity(identity);
   const link = linkOf(relay, identity);
   console.log(`
   Watch your agents from anywhere:
@@ -100,9 +109,10 @@ export async function connect(
 
 ${renderUnicodeCompact(link).replace(/^/gm, '  ')}
 
+  Next time, this is enough: npx roboarium connect
   A new device knocks first, and you let it in here. It can watch, and cannot steer.
   The relay only passes on what it cannot read. Ctrl+C ends it.
-  Everybody out, and a new link: roboarium connect --new-link
+  Everybody out, and a new link: npx roboarium connect --new-link
 `);
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop.abort());

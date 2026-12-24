@@ -6,6 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 import file from '../models/visitor.glb?url';
 import { createGait, type Moves } from './gait.ts';
+import type { Manner } from './manner.ts';
 
 let loading: Promise<GLTF> | null = null;
 /** Once for all scenes. Otherwise the visitor would be gone for a moment at every sunset. */
@@ -23,6 +24,7 @@ function dress(model: Object3D): void {
 export function createVisitor(isCalm: boolean) {
   const root = new Group();
   let move = (_passed: number, _moves: Moves): void => undefined;
+  let manner: Manner | null = null;
 
   load()
     .then(({ scene, animations }) => {
@@ -33,5 +35,13 @@ export function createVisitor(isCalm: boolean) {
     })
     .catch((error: unknown) => console.error('The visitor could not be loaded.', error));
 
-  return { root, tick: (passed: number, moves: Moves): void => move(passed, moves) };
+  return {
+    root,
+    /** Takes the phone or the laptop out, bends down, or stops with it. */
+    hold: (next: Manner | null): void => {
+      manner = next;
+    },
+    tick: (passed: number, moves: Omit<Moves, 'manner'>): void =>
+      move(passed, { ...moves, manner }),
+  };
 }

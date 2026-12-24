@@ -12,12 +12,13 @@ import { Unreachable } from './unreachable.tsx';
 interface Props {
   agent: Agent;
   accounts: Account[];
+  onSent: (text: string) => void;
   /** A message can start a new session. The panel then follows it. */
   onStarted: (id: string) => void;
   onConnect: () => void;
 }
 
-export function MessageForm({ agent, accounts, onStarted, onConnect }: Props) {
+export function MessageForm({ agent, accounts, onSent, onStarted, onConnect }: Props) {
   const { t } = useLanguage();
   const { isBusy, error, run } = useAction();
   const [text, setText] = useState('');
@@ -37,6 +38,7 @@ export function MessageForm({ agent, accounts, onStarted, onConnect }: Props) {
       isTakeOver ? api.takeOver(id, account, text, mode) : api.message(id, text, mode),
     );
     if (!sent) return;
+    onSent(text);
     setText('');
     if (sent.id !== id) onStarted(sent.id);
   };

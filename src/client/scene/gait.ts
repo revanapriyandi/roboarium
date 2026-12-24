@@ -3,9 +3,11 @@ import { type AnimationClip, AnimationMixer, type Object3D, Vector3 } from 'thre
 
 import type { Emote } from '../../shared/city.ts';
 import { MOVES, shareOf } from './emotes.ts';
+import { createGadgets } from './gadgets.ts';
 import { ease } from './kit.ts';
 import { livingOf } from './life.ts';
 import { createLimbs, JUMP, LAND, SIT } from './limbs.ts';
+import type { Manner } from './manner.ts';
 
 /** How fast the feet go over the ground in the clips, with the longer steps of life.ts, in metres
  * per second. */
@@ -32,6 +34,8 @@ export interface Moves {
   landed: number;
   /** What the hands say, and for how many seconds already. */
   emote: { name: Emote; since: number } | null;
+  /** How they talk to an agent just now. */
+  manner: Manner | null;
 }
 
 type Clip = 'Idle' | 'Walk' | 'Run';
@@ -39,6 +43,8 @@ type Clip = 'Idle' | 'Walk' | 'Run';
 export function createGait(model: Object3D, clips: AnimationClip[], isCalm: boolean) {
   const mixer = new AnimationMixer(model);
   const limbs = createLimbs(model);
+  const gadgets = createGadgets(model, limbs);
+  model.parent!.add(gadgets.root);
   const clip = (name: Clip) => {
     const action = mixer.clipAction(clips.find((one) => one.name === name)!);
     return action.play().setEffectiveWeight(name === 'Idle' ? 1 : 0);
@@ -68,7 +74,7 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
   let [bend, still, time, gesture, step, height] = [0, 0, 0, 0, 0, 0];
 
   return (passed: number, moves: Moves): void => {
-    const { speed, turning, seat, flight, landed, emote } = moves;
+    const { speed, turning, seat, flight, landed, emote, manner } = moves;
     const glide = (now: number, wish: number, rate: number): number =>
       now + (wish - now) * (isCalm ? 1 : ease(rate, passed));
     moving = glide(moving, Math.min(speed / 0.9, 1), 9);
@@ -98,7 +104,8 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
     const facing = model.parent!.rotation.y;
     if (!isCalm) {
       // A gesture that somebody walks out of fades, and its hand does not jump.
-      const isBusy = speed > 0.1 || flight !== null || seat !== null || emote !== null;
+      const isBusy =
+        speed > 0.1 || flight !== null || seat !== null || emote !== null || manner !== null;
       gesture = glide(gesture, isBusy ? 0 : 1, 6);
       still = isBusy && gesture < 0.02 ? 0 : still + passed;
       time += passed;
@@ -114,6 +121,7 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
       limbs.bend(facing, MOVES[emote.name].bends(emote.since), share);
     }
     limbs.bend(facing, SIT, sitting);
+    gadgets.bend(isCalm ? 1 : passed, facing, emote ? null : manner, 1 - legs);
     limbs.bend(facing, JUMP, jumping * stand);
     limbs.bend(facing, LAND, bend);
 
@@ -129,5 +137,6 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
     height = glide(height, lift, 26);
     const seated = HIPS.standing - HIPS.sitting - seatAt;
     model.position.set(away.x, height * stand - sitting * seated, away.z);
+    gadgets.hold(seatAt);
   };
 }

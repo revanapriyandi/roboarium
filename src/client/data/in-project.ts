@@ -25,3 +25,10 @@ export function inProject(room: Room, project: string): Room {
     bricks: room.bricks.filter(({ agentId }) => ids.has(agentId)),
   };
 }
+
+/** Who waits for an answer, after the one that is selected. */
+export function nextAsking(agents: Room['agents'], selectedId: string | null): string | undefined {
+  const waiting = agents.filter(({ state }) => state === 'asking');
+  const at = waiting.findIndex(({ id }) => id === selectedId);
+  return waiting[(at + 1) % waiting.length]?.id;
+}

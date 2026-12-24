@@ -6,6 +6,7 @@ import { nav } from '../data/nav.ts';
 import type { Moves } from '../data/use-moves.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Shown } from '../scene/shown.ts';
+import type { Manner } from '../scene/manner.ts';
 import type { GuardOf, Hit } from '../scene/pointer.ts';
 import type { Comfort } from '../scene/comfort.ts';
 import type { Offer, Stay, ViewName } from '../scene/options.ts';
@@ -27,6 +28,7 @@ interface Props {
   onRoam: () => void;
   onNear: (id: string | null) => void;
   onGuard: (guard: GuardOf) => void;
+  onManner: (manner: Manner | null) => void;
   onLevel: (level: number | null) => void;
   onOffer: (offer: Offer) => void;
   onUse: (thing: Exclude<Offer, null>) => void;
@@ -39,6 +41,16 @@ interface Props {
 
 type Scene = ReturnType<typeof createScene>;
 
+/** Once for every new time, and not again when the light changes and the scene is made anew. */
+function useCall(scene: Scene | null, at: number, call: (scene: Scene) => void): void {
+  const last = useRef(0);
+  useEffect(() => {
+    if (!scene || !at || at === last.current) return;
+    last.current = at;
+    call(scene);
+  }, [scene, at, call]);
+}
+
 /** The canvas. Everything in it can also be reached through the list of agents. */
 export function Stage(props: Props) {
   const { shown, visit, lift, selectedId, isDark, view, comfort } = props;
@@ -48,6 +60,7 @@ export function Stage(props: Props) {
     onRoam,
     onNear,
     onGuard,
+    onManner,
     onLevel,
     onOffer,
     onUse,
@@ -76,6 +89,7 @@ export function Stage(props: Props) {
         onRoam,
         onNear,
         onGuard,
+        onManner,
         onLevel,
         onOffer,
         onUse,
@@ -91,25 +105,29 @@ export function Stage(props: Props) {
       setHasFailed(true);
       return undefined;
     }
-  }, [isDark, onPick, onHover, onRoam, onNear, onGuard, onLevel, onOffer, onUse, onBlocked]);
+  }, [
+    isDark,
+    onPick,
+    onHover,
+    onRoam,
+    onNear,
+    onGuard,
+    onManner,
+    onLevel,
+    onOffer,
+    onUse,
+    onBlocked,
+  ]);
 
   useEffect(() => {
     if (shown) scene?.show(shown);
   }, [scene, shown]);
   useEffect(() => scene?.setComfort(comfort), [scene, comfort]);
   useEffect(() => scene?.look(view), [scene, view]);
-  useEffect(() => {
-    if (visit.at) scene?.visit(visit.level);
-  }, [scene, visit]);
-  useEffect(() => {
-    if (actedAt) scene?.act();
-  }, [scene, actedAt]);
-  useEffect(() => {
-    if (jumpedAt) scene?.jump();
-  }, [scene, jumpedAt]);
-  useEffect(() => {
-    if (gatheredAt) scene?.gather();
-  }, [scene, gatheredAt]);
+  useCall(scene, visit.at, (one) => one.visit(visit.level));
+  useCall(scene, actedAt, (one) => one.act());
+  useCall(scene, jumpedAt, (one) => one.jump());
+  useCall(scene, gatheredAt, (one) => one.gather());
   useEffect(() => {
     if (emote) scene?.emote(emote.name);
   }, [scene, emote]);

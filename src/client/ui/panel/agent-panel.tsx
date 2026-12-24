@@ -1,32 +1,58 @@
 import { motion } from 'motion/react';
+import { useRef, useState } from 'react';
 
 import type { Account, Agent } from '../../../shared/types.ts';
 import { useDetail } from '../../data/use-detail.ts';
+import { useNow } from '../../data/use-now.ts';
 import { toolName } from '../../i18n/format.ts';
 import { useLanguage } from '../../i18n/language.tsx';
+import type { Manner } from '../../scene/manner.ts';
 import { IconButton } from '../icon-button.tsx';
 import { Portrait } from '../portrait.tsx';
 import { DetailSections } from './detail-sections.tsx';
 import { MessageForm } from './message-form.tsx';
 import { NowLine } from './now-line.tsx';
 import { PermitBox } from './permit-box.tsx';
+import { StepList } from './step-list.tsx';
+import { type Sent, TalkLines } from './talk-lines.tsx';
+import { useBubble } from './use-bubble.ts';
 
 interface Props {
   agent: Agent;
   accounts: Account[];
+  /** With what the visitor in the world talks to it. Null for a camera in the air. */
+  manner: Manner | null;
   onClose: () => void;
   onSelect: (id: string) => void;
   onConnect: () => void;
 }
 
+/** So many steps fit into a bubble. The rest is on the phone, and on the laptop. */
+const FEW = 3;
+
+function PhoneBar() {
+  const now = new Date(useNow());
+  return (
+    <div className="phone-bar" aria-hidden="true">
+      {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      <i />
+    </div>
+  );
+}
+
 /** One agent up close: what it does, what it needs, and the means to steer it. */
-export function AgentPanel({ agent, accounts, onClose, onSelect, onConnect }: Props) {
+export function AgentPanel({ agent, accounts, manner, onClose, onSelect, onConnect }: Props) {
   const { t } = useLanguage();
   const { id, name, tool, project, permit, question, limit } = agent;
   const detail = useDetail(id, agent.lastAt);
+  const [sent, setSent] = useState<(Sent & { id: string }) | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  useBubble(panel, manner === 'lean');
   return (
     <motion.aside
+      ref={panel}
       className="panel"
+      data-manner={manner ?? undefined}
       aria-label={name}
       initial={{ opacity: 0, x: 32 }}
       animate={{ opacity: 1, x: 0 }}
@@ -34,6 +60,7 @@ export function AgentPanel({ agent, accounts, onClose, onSelect, onConnect }: Pr
       transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
       onKeyDown={({ key }) => key === 'Escape' && onClose()}
     >
+      {manner === 'phone' && <PhoneBar />}
       <header className="panel-head">
         <Portrait id={id} isLead={!agent.parentId} size={44} />
         <div>
@@ -45,17 +72,28 @@ export function AgentPanel({ agent, accounts, onClose, onSelect, onConnect }: Pr
         <IconButton icon="close" label={t('panel.close')} onClick={onClose} />
       </header>
       <div className="panel-body">
-        <NowLine agent={agent} />
-        {permit && <PermitBox agentId={id} permit={permit} />}
-        {question && <p className="notice you">{question}</p>}
-        {limit && <p className="notice bad">{limit}</p>}
-        {detail?.said && <p className="said">{detail.said}</p>}
-        {detail ? <DetailSections detail={detail} /> : <p role="status">{t('panel.loading')}</p>}
+        <div className="panel-talk">
+          <NowLine agent={agent} />
+          {manner === 'lean' && detail && <StepList steps={detail.steps.slice(-FEW)} />}
+          {permit && <PermitBox agentId={id} permit={permit} />}
+          {limit && <p className="notice bad">{limit}</p>}
+          {detail && (
+            <TalkLines
+              name={name}
+              detail={detail}
+              question={question}
+              sent={sent?.id === id ? sent : null}
+            />
+          )}
+        </div>
+        {!detail && <p role="status">{t('panel.loading')}</p>}
+        {detail && manner !== 'lean' && <DetailSections detail={detail} />}
       </div>
       <MessageForm
         key={id}
         agent={agent}
         accounts={accounts}
+        onSent={(text) => setSent({ id, text, after: detail?.said })}
         onStarted={onSelect}
         onConnect={onConnect}
       />

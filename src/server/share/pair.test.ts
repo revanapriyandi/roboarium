@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 import { type FromComputer, newSecret, pairingOf } from '../../shared/account.ts';
 import { makePair, publicOf } from '../../shared/door.ts';
 import { seal, toBytes, toText, unseal } from '../../shared/seal.ts';
-import { joinBuilding } from './pair.ts';
+import { joinBuilding, TooOld } from './pair.ts';
 
 // Node on Windows fails when it is ended in the moment after a request (nodejs/node#56645).
 after(() => new Promise((resolve) => setTimeout(resolve, 200)));
@@ -54,4 +54,15 @@ test('half a command, or a wrong one, changes nothing', async () => {
   await assert.rejects(joinBuilding('http://127.0.0.1:1', identity, 'short', yes), /whole/);
   const relay = await startRelay('not-sealed-for-this-secret', []);
   await assert.rejects(joinBuilding(relay, identity, newSecret(), yes));
+});
+
+test('a command that was used before says so, and is no other failure', async () => {
+  const server = createServer((_, response) => void response.writeHead(404).end());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  after(() => (server.closeAllConnections(), server.close()));
+  const relay = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  await assert.rejects(
+    joinBuilding(relay, identity, newSecret(), async () => true),
+    TooOld,
+  );
 });

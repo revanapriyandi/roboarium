@@ -1,5 +1,5 @@
-// Between the gizmo on the page and the camera in the scene. The camera turns in every picture, so
-// this goes past React.
+// Between the page and the camera in the scene: the gizmo, and the bubble next to a robot. The
+// camera turns in every picture, so this goes past React.
 import type { Side } from '../scene/sides.ts';
 
 export interface AirCamera {
@@ -20,6 +20,8 @@ export interface Nav {
   camera: AirCamera | null;
   /** Hears where the camera is: around, and down from above. */
   onTurn: ((from: { theta: number; phi: number }) => void) | null;
+  /** Hears where on the page the robot is that the visitor talks to. */
+  onTalk: ((x: number, y: number) => void) | null;
 }
 
-export const nav: Nav = { camera: null, onTurn: null };
+export const nav: Nav = { camera: null, onTurn: null, onTalk: null };

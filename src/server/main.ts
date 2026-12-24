@@ -12,7 +12,7 @@ import { DEMO_PASS, startDemo } from './demo/demo.ts';
 import { Live } from './http/live.ts';
 import { serveRelay } from './relay/serve.ts';
 import { connect, findLocal } from './share/command.ts';
-import { readIdentity, relayFrom } from './share/identity.ts';
+import { knownIdentity, readIdentity, relayFrom } from './share/identity.ts';
 import { createPass } from './share/pass.ts';
 import type { Local } from './share/sharing.ts';
 import { type Pages, pagesFrom, serve } from './http/serve.ts';
@@ -25,18 +25,19 @@ import { createForecast } from './weather/bmkg.ts';
 
 const HELP = `Roboarium shows your coding agents at work, and lets you steer them.
 
-  roboarium              start, and open the room in the browser
-  roboarium --demo       a room with made-up agents, to look around
-  roboarium --port 4117  use another port
-  roboarium --no-open    only print the link
+  npx roboarium              start, and open the room in the browser
+  npx roboarium --demo       a room with made-up agents, to look around
+  npx roboarium --port 4117  use another port
+  npx roboarium --no-open    only print the link
 
-  roboarium connect --relay https://example.org
-                         watch this computer from anywhere, with a link
-  roboarium connect --relay https://example.org --pair …
+  npx roboarium connect --relay https://example.org
+                         watch this computer from anywhere, with a link.
+                         Later it knows the address
+  npx roboarium connect --relay https://example.org --pair …
                          bring this computer into the building of your account
-  roboarium connect --new-link
+  npx roboarium connect --new-link
                          the same, but everybody is out and the old link stops working
-  roboarium relay --port 8080 --host 127.0.0.1 [--behind-proxy]
+  npx roboarium relay --port 8080 --host 127.0.0.1 [--behind-proxy]
                          run a relay for yourself and others
 `;
 
@@ -106,7 +107,7 @@ async function startRelay(root: string): Promise<void> {
 }
 
 async function startSharing(root: string): Promise<void> {
-  const relay = relayFrom(values.relay);
+  const relay = relayFrom(values.relay ?? knownIdentity()?.relay);
   const running = values.demo ? null : await findLocal();
   const local = running ?? (await startLocal(root, true));
   await connect(local, relay, readIdentity(values['new-link']), values.pair);

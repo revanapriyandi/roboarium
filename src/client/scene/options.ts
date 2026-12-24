@@ -3,6 +3,7 @@ import type { Vector3 } from 'three';
 
 import type { Crowd } from '../data/crowd.ts';
 import type { Nav } from '../data/nav.ts';
+import type { Manner } from './manner.ts';
 import type { GuardOf, Hit } from './pointer.ts';
 import type { StationName } from './stations.ts';
 
@@ -29,6 +30,8 @@ export interface SceneOptions {
   onRoam: () => void;
   /** The visitor walks and stands next to this robot, or no longer next to any. */
   onNear: (agentId: string | null) => void;
+  /** How the visitor talks to the agent that is selected. Null in the air, and without one. */
+  onManner: (manner: Manner | null) => void;
   /** The floor that is open now. Null while the building is closed. */
   onLevel: (level: number | null) => void;
   /** What the visitor can do where they stand, with one key. */

@@ -52,11 +52,6 @@ summary {
   color: var(--soft);
 }
 
-.brief {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 .step {
   display: flex;
   align-items: center;

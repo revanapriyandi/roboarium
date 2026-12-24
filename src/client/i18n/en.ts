@@ -265,11 +265,12 @@ export const en = {
   'access.agents': 'Agents: {count}',
   'access.guests': 'Devices that may come in',
   'access.none': 'No other device so far. Only this computer can come in.',
-  'access.how': 'To watch from a phone, run “roboarium connect” in a terminal.',
+  'access.how': 'To watch from a phone, run “npx roboarium connect” in a terminal.',
   'access.remove': 'Take access away',
 
   'watch.only': 'Watching only',
-  'watch.lost': 'Waiting for the computer with your agents. Is “roboarium connect” running there?',
+  'watch.lost':
+    'Waiting for the computer with your agents. Is “npx roboarium connect” running there?',
   'watch.title': 'Watch your agents from anywhere',
   'watch.text':
     'Run this on the computer where they work. Then open the link it shows, here or on your phone.',
@@ -277,9 +278,10 @@ export const en = {
   'soon.text': 'Signing in is not ready on this server yet. Until then no computer can connect.',
   'door.title': 'You are at the door',
   'door.text':
-    'The owner lets you in, on the computer where “roboarium connect” runs. This code has to stand there too:',
+    'The owner lets you in, on the computer where “npx roboarium connect” runs. This code has to stand there too:',
   'watch.private': 'This server passes everything on encrypted, and has no key to read it.',
 
+  'talk.you': 'You',
   'panel.close': 'Close',
   'panel.loading': 'Reading what it did',
   'panel.progress': '{done} of {total} done',
@@ -289,7 +291,6 @@ export const en = {
   'panel.todos': 'To do',
   'panel.steps': 'Steps',
   'panel.files': 'Changed files',
-  'panel.brief': 'Task',
   'panel.times': 'changed {count} times',
 
   'permit.title': 'May it do this?',

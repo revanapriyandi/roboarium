@@ -1,7 +1,7 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useMemo, useState } from 'react';
 
-import { inProject, NOTHING } from './data/in-project.ts';
+import { inProject, nextAsking, NOTHING } from './data/in-project.ts';
 import { useForecast } from './data/use-forecast.ts';
 import { useMoves } from './data/use-moves.ts';
 import { useDevice } from './data/use-device.ts';
@@ -16,6 +16,7 @@ import { useShown } from './data/use-shown.ts';
 import { useVisitor } from './data/use-visitor.ts';
 import { isRelay } from './data/watch.ts';
 import { useLanguage } from './i18n/language.tsx';
+import type { Manner } from './scene/manner.ts';
 import type { GuardOf, Hit } from './scene/pointer.ts';
 import type { Offer } from './scene/options.ts';
 import { Arrival } from './ui/arrival/arrival.tsx';
@@ -51,6 +52,7 @@ export function App() {
   const { moves, steer, take, jump, show } = useMoves();
   const [emotesAt, setEmotesAt] = useState(0);
   const [offer, setOffer] = useState<Offer>(null);
+  const [manner, setManner] = useState<Manner | null>(null);
   const [nearId, setNearId] = useState<string | null>(null);
   const [hovered, setHovered] = useState<Hovered>({ hit: null, x: 0, y: 0 });
 
@@ -109,8 +111,7 @@ export function App() {
   );
   const planProject = (): void => {
     if (isRelay) return;
-    setSelectedId(null);
-    setDialog(null);
+    follow(null);
     if (isWalking) blink(gather);
     else gather();
   };
@@ -121,19 +122,13 @@ export function App() {
   const close = (): void => setDialog(null);
   const highest = plan.floors.length;
   const climb = (way: number): void => goTo(Math.min(Math.max((level ?? 0) + way, 0), highest));
-  const nextWaiting = (): void => {
-    const waiting = agents.filter(({ state }) => state === 'asking');
-    const at = waiting.findIndex(({ id }) => id === selectedId);
-    const next = waiting[(at + 1) % waiting.length];
-    if (next) setSelectedId(next.id);
-  };
   useShortcuts({
     Digit: (floor) => floor <= highest && goTo(floor),
     KeyH: () => flyTo(project),
     KeyV: changeView,
     KeyO: () => setDialog('comfort'),
     Escape: () => setSelectedId(null),
-    KeyJ: nextWaiting,
+    KeyJ: () => setSelectedId((was) => nextAsking(agents, was) ?? was),
     KeyN: () => !isRelay && setDialog('task'),
     KeyB: planProject,
     KeyK: () => setDialog('access'),
@@ -149,8 +144,8 @@ export function App() {
       PageDown: () => climb(-1),
     }),
   });
-  const follow = (id: string): void => {
-    close();
+  const follow = (id: string | null): void => {
+    setDialog(null);
     setSelectedId(id);
   };
 
@@ -169,6 +164,7 @@ export function App() {
         onRoam={onRoam}
         onNear={setNearId}
         onGuard={onGuard}
+        onManner={setManner}
         onLevel={setLevel}
         onOffer={setOffer}
         onUse={use}
@@ -232,6 +228,7 @@ export function App() {
         <SidePanel
           room={all}
           agent={selected}
+          manner={isWalking ? (manner ?? (nearId === selectedId ? 'lean' : 'phone')) : null}
           meeting={meeting}
           onMeeting={setMeeting}
           onSelect={setSelectedId}

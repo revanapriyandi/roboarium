@@ -1,0 +1,254 @@
+/* The way in which the visitor talks to an agent: a phone in the hand, a laptop on the knees, or a
+   bubble next to the robot. Without one of them, it is the panel at the side. */
+.panel[data-manner] {
+  overflow: visible;
+}
+
+.talk-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talk-lines li {
+  overflow: hidden auto;
+  width: fit-content;
+  max-width: 88%;
+  max-height: 11rem;
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--sunk);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.talk-lines [data-mine] {
+  justify-self: end;
+  border-radius: 16px 16px 4px;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.talk-lines .is-brief {
+  max-height: 4.9rem;
+}
+
+.talk-lines .is-question {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.panel[data-manner='phone'] {
+  --case: #14191c;
+
+  top: auto;
+  width: min(22rem, calc(100vw - 2 * var(--edge)));
+  height: min(41rem, calc(100dvh - 2 * var(--edge) - 178px));
+  border: 9px solid var(--case);
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 14%),
+    var(--lifted);
+}
+
+.phone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 22px 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.phone-bar::after {
+  width: 15px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentcolor;
+  content: '';
+}
+
+.phone-bar i {
+  width: 78px;
+  height: 19px;
+  border-radius: 99px;
+  background: #14191c;
+}
+
+.panel[data-manner='phone'] .message {
+  border-radius: 0 0 30px 30px;
+}
+
+.panel[data-manner='laptop'] {
+  --case: #20272b;
+
+  top: auto;
+  bottom: calc(var(--edge) + 92px);
+  width: min(43rem, 56vw);
+  height: min(29rem, calc(100dvh - 2 * var(--edge) - 170px));
+  border: 11px solid var(--case);
+  border-radius: 16px 16px 4px 4px;
+}
+
+/* The half with the keys, seen from the front. */
+.panel[data-manner='laptop']::after {
+  position: absolute;
+  inset: calc(100% + 11px) -26px auto;
+  height: 15px;
+  border-radius: 2px 2px 14px 14px;
+  background: linear-gradient(#d3dadd, #8b969b);
+  box-shadow: var(--lifted);
+  content: '';
+}
+
+/* As wide as it is, there is room for the work beside the talk. */
+.panel[data-manner='laptop'] .panel-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 22px;
+}
+
+.panel[data-manner='laptop'] .panel-talk {
+  grid-column: 1;
+}
+
+.panel[data-manner='laptop'] .sections {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.panel[data-manner='laptop'] .sections > details:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.panel-talk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+
+.panel[data-manner='lean'] {
+  top: var(--y, 20%);
+  right: auto;
+  bottom: auto;
+  left: var(--x, 58%);
+  width: min(21.5rem, calc(100vw - 2 * var(--edge)));
+  max-height: min(33rem, calc(100dvh - 180px));
+  border-radius: 22px;
+}
+
+.panel[data-manner='lean']::before {
+  position: absolute;
+  top: var(--tail, 40%);
+  left: -9px;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--paper);
+  content: '';
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.panel[data-manner='lean'][data-side='left']::before {
+  right: -9px;
+  left: auto;
+}
+
+/* Above the tail, which is only a corner that looks out. */
+.panel[data-manner='lean'] > * {
+  position: relative;
+}
+
+@media (width < 720px) {
+  /* Whoever reads on a real phone needs no picture of one, but all of the room. */
+  .panel[data-manner='phone'],
+  .panel[data-manner='laptop'] {
+    top: 34%;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    border-width: 7px 7px 0;
+    border-radius: 32px 32px 0 0;
+  }
+
+  .panel[data-manner='laptop'] {
+    border-radius: 14px 14px 0 0;
+  }
+
+  .panel[data-manner='laptop']::after {
+    display: none;
+  }
+
+  .panel[data-manner='laptop'] .panel-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel[data-manner='laptop'] .sections {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .panel[data-manner='phone'] .message {
+    border-radius: 0;
+  }
+
+  .panel[data-manner='lean'] {
+    inset: auto var(--edge) var(--edge);
+    width: auto;
+    max-height: 54dvh;
+  }
+
+  .panel[data-manner='lean']::before {
+    top: 0;
+    right: auto;
+    left: calc(var(--tail-x, 50%) - var(--edge) - 11px);
+  }
+}
+
+/* A phone that lies on its side has no height to give away. */
+@media (height < 560px) {
+  .panel[data-manner]:is([data-manner='phone'], [data-manner='laptop']) {
+    top: var(--edge);
+    bottom: var(--edge);
+    z-index: 4;
+    height: auto;
+  }
+
+  .panel[data-manner='laptop']::after,
+  .phone-bar {
+    display: none;
+  }
+
+  .panel[data-manner='phone'] {
+    border-radius: 26px;
+  }
+
+  .panel[data-manner='phone'] .message {
+    border-radius: 0 0 17px 17px;
+  }
+
+  .panel[data-manner='lean'] {
+    z-index: 4;
+    max-height: calc(100dvh - 2 * var(--edge));
+  }
+
+  .panel[data-manner] .message textarea {
+    height: 2.6rem;
+    min-height: 0;
+  }
+}
+
+/* Two things in the same place are one too many. */
+.hud:has(.panel) .turn-hint {
+  display: none;
+}
+
+@media (height < 560px) {
+  .hud:has(.panel) .talk-prompt {
+    display: none;
+  }
+}

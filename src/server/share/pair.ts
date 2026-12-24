@@ -10,6 +10,11 @@ import { seal, toBytes, toText, unseal } from '../../shared/seal.ts';
 import { plainName } from './door.ts';
 import type { Identity } from './identity.ts';
 
+/** The command was used before, or nobody waits for it any more. */
+export class TooOld extends Error {
+  override message = 'This command is too old. Copy a new one from the page.';
+}
+
 /** Asks the owner of this computer. */
 export type Ask = (question: string) => Promise<boolean>;
 
@@ -28,7 +33,7 @@ export async function joinBuilding(
     'content-type': 'application/json',
   };
   const answer = await fetch(path, { headers, signal: AbortSignal.timeout(15_000) });
-  if (!answer.ok) throw new Error('This command is too old. Copy a new one from the page.');
+  if (!answer.ok) throw new TooOld();
   const met = (await answer.json()) as { building?: unknown; device?: unknown };
   const { device } = await unseal<FromBrowser>(key, id, 'page', toBytes(String(met.device)));
   // Throws for anything that is not a key.

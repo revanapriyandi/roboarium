@@ -271,12 +271,12 @@ export const id: Texts = {
   'access.agents': '{count} agent',
   'access.guests': 'Perangkat yang boleh masuk',
   'access.none': 'Belum ada perangkat lain. Hanya komputer ini yang bisa masuk.',
-  'access.how': 'Untuk memantau dari ponsel, jalankan “roboarium connect” di terminal.',
+  'access.how': 'Untuk memantau dari ponsel, jalankan “npx roboarium connect” di terminal.',
   'access.remove': 'Cabut akses',
 
   'watch.only': 'Hanya memantau',
   'watch.lost':
-    'Menunggu komputer tempat agent Anda bekerja. Apakah “roboarium connect” berjalan di sana?',
+    'Menunggu komputer tempat agent Anda bekerja. Apakah “npx roboarium connect” berjalan di sana?',
   'watch.title': 'Pantau agent Anda dari mana saja',
   'watch.text':
     'Jalankan ini di komputer tempat agent bekerja. Lalu buka tautan yang muncul, di sini atau di ponsel.',
@@ -285,10 +285,11 @@ export const id: Texts = {
     'Login di server ini belum siap. Sampai saat itu, belum ada komputer yang bisa terhubung.',
   'door.title': 'Anda di depan pintu',
   'door.text':
-    'Pemilik mengizinkan Anda masuk lewat komputer tempat “roboarium connect” berjalan. Kode ini harus muncul juga di sana:',
+    'Pemilik mengizinkan Anda masuk lewat komputer tempat “npx roboarium connect” berjalan. Kode ini harus muncul juga di sana:',
   'watch.private':
     'Server ini hanya meneruskan data terenkripsi dan tidak punya kunci untuk membacanya.',
 
+  'talk.you': 'Anda',
   'panel.close': 'Tutup',
   'panel.loading': 'Membaca hasil kerjanya',
   'panel.progress': '{done} dari {total} selesai',
@@ -298,7 +299,6 @@ export const id: Texts = {
   'panel.todos': 'Daftar tugas',
   'panel.steps': 'Langkah',
   'panel.files': 'Berkas yang diubah',
-  'panel.brief': 'Tugas',
   'panel.times': 'diubah {count} kali',
 
   'permit.title': 'Bolehkah ini dijalankan?',

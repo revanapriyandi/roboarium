@@ -18,6 +18,7 @@ import type { SceneOptions, Stay, ViewName } from './options.ts';
 import { createRoam } from './roam.ts';
 import { MEETING } from './plans.ts';
 import { createSigns } from './signs.ts';
+import { createTalk } from './talk.ts';
 import { createView } from './view.ts';
 import { createWalk } from './walk.ts';
 import { WALK } from './walker.ts';
@@ -39,6 +40,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   const neighbours = createNeighbours(palette, isCalm, () => options.onGuard('other'));
   const walk = createWalk(isCalm, building, neighbours, options.onNear, () => view.turnTo(EAST));
   const signs = createSigns(palette, building);
+  const talk = createTalk(canvas, walk, building, view, options);
   let comfort = USUAL;
   const people = createPeople(isCalm, walk, options.crowd);
   const offers = createOffers({ building, neighbours, people }, walk, options.onOffer);
@@ -61,8 +63,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
 
   let shown: Shown = NOTHING;
   let stayed = options.before?.walker ?? null;
-  let selected: string | null = null;
-  let level: number | null = null;
+  let [selected, level]: [string | null, number | null] = [null, null];
   let hasArrived = options.before !== null;
   if (options.before) view.resume(options.before.eye, options.before.target);
   let [time, lookedAt] = [0, 0];
@@ -184,7 +185,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     });
     view.tick(passed, {
       robot: selected ? building.whereIs(selected) : null,
-      hasPanel: selected !== null || shown.meeting !== null,
+      hasPanel: (selected !== null && !talk.isBubble()) || shown.meeting !== null,
       visitor: walk.isOn() ? walk.at : null,
       isSitting: walk.isSitting(),
       sideways: roam.sideways(),
@@ -192,6 +193,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       walls: walk.isOn() ? building.wallsFor(visitor) : null,
       comfort,
     });
+    talk.tick(selected);
     if (!walk.isOn()) options.nav.onTurn?.(view.facing());
   };
   show();

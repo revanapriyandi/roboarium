@@ -174,6 +174,9 @@ export function createWalk(
       if (ride === null) walker.jump();
     },
     isSitting: walker.isSitting,
+    isGoing: walker.isGoing,
+    goTo: walker.goTo,
+    hold: walker.hold,
     play: (name: Emote): void => {
       if (isOn && ride === null && !walker.isSitting()) walker.play(name);
     },
