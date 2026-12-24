@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { type Comfort, USUAL } from './comfort.ts';
 import { createBuilding } from './building.ts';
 import { clean } from './clean.ts';
+import { startClock } from './clock.ts';
 import { createHands } from './hands.ts';
 import { GATE, heightOf } from './house.ts';
 import { NOTHING } from './nothing.ts';
@@ -24,13 +25,10 @@ import { createWorld } from './world/world.ts';
 
 /** Moods also change by themselves: who rests long enough falls asleep. */
 const LOOK_AGAIN = 1; // seconds
-/** After the tab was hidden, the world goes on where it was and does not jump. */
-const LONGEST_STEP = 0.05;
 /** A floor with offices is wider, and is seen from further away. */
 const WIDER = 1.2;
 /** Which way the camera looks: at the building from the street, and out of the lift. */
 const [NORTH, EAST] = [0, -Math.PI / 2];
-const NOWHERE = { x: 0, y: 0 };
 
 export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   const { isDark, isCalm } = options;
@@ -44,7 +42,10 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   let comfort = USUAL;
   const people = createPeople(isCalm, walk, options.crowd);
   const offers = createOffers({ building, neighbours, people }, walk, options.onOffer);
-  const look = createLook(canvas, (way) => view.zoom(way, comfort));
+  const look = createLook(canvas, {
+    onWheel: (way, x, y) => view.zoom(way, comfort, [x, y]),
+    isOnFoot: walk.isOn,
+  });
   const roam = createRoam(
     view.camera,
     () => !walk.isOn(),
@@ -57,7 +58,6 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   );
   view.scene.add(world.root, building.root, neighbours.root, walk.root);
   view.scene.add(signs.root, people.root);
-  building.guard.target.userData.guard = 'home';
 
   let shown: Shown = NOTHING;
   let stayed = options.before?.walker ?? null;
@@ -65,7 +65,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   let level: number | null = null;
   let hasArrived = options.before !== null;
   if (options.before) view.resume(options.before.eye, options.before.target);
-  let [time, before, lookedAt, frame] = [0, performance.now(), 0, 0];
+  let [time, lookedAt] = [0, 0];
 
   const show = (): void => {
     lookedAt = time;
@@ -80,7 +80,6 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     }
     neighbours.show(shown.neighbours.length);
     people.show(shown.self, shown.neighbours);
-    for (const { target } of neighbours.guards()) target.userData.guard = 'other';
     world.show((lot) => lot <= neighbours.count());
     view.setCeiling(building.height() + 2);
   };
@@ -111,12 +110,17 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     visit,
   });
 
-  const tick = (now: number): void => {
-    frame = requestAnimationFrame(tick);
-    if (!view.isDue(now)) return;
-    // The first beat of a new page can lie before the time at which the scene was made.
-    const passed = Math.min(Math.max(now - before, 0) / 1000, LONGEST_STEP);
-    before = now;
+  options.nav.camera = {
+    ...view,
+    zoom: (way) => view.zoom(way, comfort),
+    focus: () => {
+      const place = selected ? building.whereIs(selected) : null;
+      if (place) view.follow(place);
+      else flyTo(building.openLevel() ?? 1);
+    },
+  };
+
+  const tick = (passed: number): void => {
     time += passed;
     if (time - lookedAt > LOOK_AGAIN) show();
     hands.tick();
@@ -184,13 +188,14 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       visitor: walk.isOn() ? walk.at : null,
       isSitting: walk.isSitting(),
       sideways: roam.sideways(),
-      look: walk.isOn() || look.isLooking() ? look.take() : NOWHERE,
+      look: look.take(),
       walls: walk.isOn() ? building.wallsFor(visitor) : null,
       comfort,
     });
+    if (!walk.isOn()) options.nav.onTurn?.(view.facing());
   };
   show();
-  frame = requestAnimationFrame(tick);
+  const stop = startClock(view.isDue, tick);
 
   return {
     show: (next: Shown): void => {
@@ -257,7 +262,8 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
           }
         : null,
     dispose: (): void => {
-      cancelAnimationFrame(frame);
+      stop();
+      options.nav.camera = null;
       hands.dispose();
       people.dispose();
       roam.dispose();

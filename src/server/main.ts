@@ -124,6 +124,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
+  // Also when a server was started already, which would keep the program open.
+  const text = error instanceof Error ? error.message : String(error);
+  // Node on Windows crashes when it has to end while a request is still closing: nodejs/node#56645.
+  process.stderr.write(`${text}\n`, () => setTimeout(() => process.exit(1), 200));
 });

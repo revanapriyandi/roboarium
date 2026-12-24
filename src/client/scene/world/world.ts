@@ -13,7 +13,7 @@ import { streetsOf } from './streets.ts';
 import { createSun } from './sun.ts';
 import type { Place } from './traffic.ts';
 import { grovesOf, treesOf } from './trees.ts';
-import { weatherAt } from './weather.ts';
+import { blend, weatherAt } from './weather.ts';
 import { wildlifeOf } from './wildlife.ts';
 
 const MOMENT = 3000; // milliseconds from one look at the clock to the next
@@ -50,18 +50,14 @@ export function createWorld(scene: Scene, isDark: boolean) {
     const now = Date.now();
     if (Math.floor(now / MOMENT) === moment) return;
     // Never at once, also when the first forecast arrives.
-    const next = weatherAt(now, forecast);
-    const share = moment < 0 ? 1 : 0.25;
-    weather = {
-      clouds: weather.clouds + (next.clouds - weather.clouds) * share,
-      rain: weather.rain + (next.rain - weather.rain) * share,
-    };
+    weather = blend(weather, weatherAt(now, forecast), moment < 0 ? 1 : 0.25);
     moment = Math.floor(now / MOMENT);
     const light = lightAt(hourFor(isDark, new Date(now)));
     sun.shine(light, weather);
     fog.color.copy(sky.shine(light, weather));
-    // Rain takes the view into the distance.
-    fog.far = 330 - weather.rain * 110;
+    // Rain and haze take the view into the distance.
+    fog.far = 330 - Math.max(weather.rain * 110, weather.haze * 130);
+    fog.near = 90 - weather.haze * 40;
   };
 
   return {

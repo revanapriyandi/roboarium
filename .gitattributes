@@ -3,3 +3,5 @@
 *.gif binary
 *.jpg binary
 *.glb binary
+Dockerfile text eol=lf
+*.sh text eol=lf

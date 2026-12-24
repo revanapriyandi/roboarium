@@ -3,8 +3,10 @@ import { useLanguage } from '../i18n/language.tsx';
 import type { TextKey } from '../i18n/en.ts';
 
 const FLYING: [keys: string[], does: TextKey][] = [
+  [['MMB'], 'key.orbit'],
+  [['Shift', 'MMB'], 'key.slide'],
+  [['Wheel'], 'key.zoom'],
   [['W', 'A', 'S', 'D'], 'key.move'],
-  [['Q', 'E'], 'key.height'],
   [['V'], 'bar.view'],
 ];
 const WALKING: typeof FLYING = [

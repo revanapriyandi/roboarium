@@ -13,7 +13,6 @@ export interface Climate {
   trunk: string;
   crowns: string[];
   water: string;
-  cloud: string;
   lamp: string;
 }
 
@@ -30,7 +29,6 @@ const DAY: Climate = {
   trunk: '#7a5a3c',
   crowns: ['#4f8f54', '#5fa35c', '#3f7f58', '#86ab4c', '#d99a3f'],
   water: '#4aa3c7',
-  cloud: '#ffffff',
   lamp: '#fff3cf',
 };
 
@@ -47,7 +45,6 @@ const NIGHT: Climate = {
   trunk: '#4a3a2c',
   crowns: ['#27573f', '#2f6547', '#214c42', '#48633a', '#6e5732'],
   water: '#22506e',
-  cloud: '#3d5470',
   lamp: '#ffd27a',
 };
 

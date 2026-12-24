@@ -5,14 +5,21 @@ export interface Turn {
   y: number;
 }
 
-/** `onWheel` hears more than zero for closer, in small steps on a touchpad. Nobody else hears it. */
-export function createLook(canvas: HTMLCanvasElement, onWheel: (way: number) => void) {
+interface Heard {
+  /** More than zero for closer, in small steps on a touchpad. Nobody else hears the wheel. */
+  onWheel: (way: number, x: number, y: number) => void;
+  /** In the air a finger turns the camera around the world, and not the head. */
+  isOnFoot: () => boolean;
+}
+
+export function createLook(canvas: HTMLCanvasElement, { onWheel, isOnFoot }: Heard) {
   const turn: Turn = { x: 0, y: 0 };
   const last = { x: 0, y: 0 };
   let holder: number | null = null;
 
   const onDown = (event: PointerEvent): void => {
-    if (holder !== null || (event.pointerType === 'mouse' && event.button !== 2)) return;
+    const isMine = event.pointerType === 'mouse' ? event.button === 2 : isOnFoot();
+    if (holder !== null || !isMine) return;
     holder = event.pointerId;
     [last.x, last.y] = [event.clientX, event.clientY];
     if (event.pointerType !== 'mouse') return;
@@ -36,7 +43,7 @@ export function createLook(canvas: HTMLCanvasElement, onWheel: (way: number) => 
     event.stopImmediatePropagation();
     // Some mice count in lines, and not in points.
     const way = event.deltaY * (event.deltaMode ? 33 : 1);
-    onWheel(Math.max(Math.min(-way * 0.0022, 0.3), -0.3));
+    onWheel(Math.max(Math.min(-way * 0.0022, 0.3), -0.3), event.clientX, event.clientY);
   };
   const list: [string, (event: never) => void][] = [
     ['pointerdown', onDown],
@@ -50,7 +57,6 @@ export function createLook(canvas: HTMLCanvasElement, onWheel: (way: number) => 
   for (const [name, act] of list) canvas.addEventListener(name, act as EventListener, how(name));
 
   return {
-    isLooking: (): boolean => holder !== null,
     /** How far it went since the last time, in points of the page. */
     take: (): Turn => {
       const taken = { ...turn };

@@ -61,6 +61,23 @@ function createPorter(signal: AbortSignal) {
   };
 }
 
+const signInFirst = (relay: string): string => `
+  This server only takes computers whose owner has signed in.
+  Open ${relay}, sign in, and run the command that it shows.
+`;
+
+/** A relay that cannot be reached is no reason to give up: that may change. */
+async function wantsAccount(relay: string, owner: string): Promise<boolean> {
+  try {
+    const headers = { authorization: `Bearer ${owner}` };
+    const signal = AbortSignal.timeout(10_000);
+    const { status } = await fetch(`${relay}/desk`, { method: 'POST', headers, body: '', signal });
+    return status === 403;
+  } catch {
+    return false;
+  }
+}
+
 /** With the secret from the page, this computer moves into the building of an account first. */
 export async function connect(
   local: Local,
@@ -74,6 +91,7 @@ export async function connect(
     writeIdentity(identity);
     console.log('  Done. Your building opens in the browser now.');
   }
+  if (await wantsAccount(relay, identity.owner)) throw new Error(signInFirst(relay));
   const link = linkOf(relay, identity);
   console.log(`
   Watch your agents from anywhere:
@@ -111,6 +129,7 @@ ${renderUnicodeCompact(link).replace(/^/gm, '  ')}
           here: watching ? `  Watched by ${watching}` : '  Connected. Nobody watches right now.',
           lost: '  The relay is out of reach. Trying again.',
           replaced: '  This link is now in use on another computer. Stopped here.',
+          unknown: signInFirst(relay),
         }[state];
         if (text !== last) console.log(text);
         last = text;

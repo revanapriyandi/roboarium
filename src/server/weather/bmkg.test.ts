@@ -19,11 +19,11 @@ test('reads clouds, rain and warmth, in the order of time', () => {
     answer(point(6, { weather: 95 }), point(0), point(3, { weather: 61 })),
   );
   assert.deepEqual(
-    forecast?.hours.map(({ clouds, rain, degrees }) => [clouds, rain, degrees]),
+    forecast?.hours.map(({ kind, clouds, rain, degrees }) => [kind, clouds, rain, degrees]),
     [
-      [0.8, 0, 27],
-      [0.8, 0.4, 27],
-      [0.8, 1, 27],
+      ['cloudy', 0.8, 0, 27],
+      ['drizzle', 0.8, 0.4, 27],
+      ['storm', 0.8, 1, 27],
     ],
   );
 });

@@ -15,8 +15,10 @@ export interface Operator {
 export interface Me {
   /** With what one can sign in here. None where this server has no accounts. */
   providers: ProviderId[];
-  /** Left out where this server has no accounts. */
+  /** Left out where nobody can sign in. */
   operator?: Operator;
+  /** A computer can come here without an account. */
+  isOpen?: boolean;
   account: {
     name: string;
     /** Null until somebody has given it a name. */

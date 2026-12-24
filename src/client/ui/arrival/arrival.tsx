@@ -18,7 +18,7 @@ export function Arrival({ me, onMe, code }: Props) {
   if (code) return <Door code={code} />;
   if (!me || hasLink) return null;
   const { providers, account } = me;
-  if (!providers.length) return <WatchStart />;
+  if (!providers.length) return <WatchStart isOpen={me.isOpen} />;
   return (
     <section className="arrival" key={`${Boolean(account)}/${account?.building}`}>
       {!account && <SignIn providers={providers} />}

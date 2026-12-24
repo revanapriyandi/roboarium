@@ -22,17 +22,13 @@ Setiap berkas yang diubah menjadi satu bata di menara tengah lantainya, dengan w
 
 ## Mulai
 
-Anda membutuhkan [Node.js](https://nodejs.org) 22.18 atau lebih baru. Paketnya belum ada di npm, jadi jalankan dari kode sumber:
+Anda membutuhkan [Node.js](https://nodejs.org) 22.18 atau lebih baru. Lalu:
 
 ```sh
-git clone https://github.com/revanapriyandi/roboarium.git
-cd roboarium
-npm install
-npm run build
-npm start
+npx roboarium
 ```
 
-Agent Anda muncul dengan sendirinya. Untuk mencoba dengan agent buatan, pakai `npm start -- --demo`.
+Agent Anda muncul dengan sendirinya. Untuk mencoba dengan agent buatan, pakai `npx roboarium --demo`. Untuk menjalankannya dari kode sumber, lihat [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Menjelajah
 
@@ -52,24 +48,43 @@ Anda berada di kota sebagai manusia, dan melihat diri sendiri dari belakang. `V`
 
 `?` menampilkan semua tombol, dan `O` mengatur kecepatan, lebar pandang, dan grafik.
 
+**Dari udara, kameranya bekerja seperti di Blender:**
+
+| Untuk                                | Lakukan                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| Memutar mengelilingi yang dilihat    | Tombol tengah mouse, tombol kiri di tempat kosong, atau satu jari           |
+| Menggeser                            | `Shift` dan tombol tengah, tombol tangan di kanan, atau dua jari            |
+| Zoom                                 | Gulir ke arah sesuatu, atau `Ctrl` dan tombol tengah                        |
+| Melihat dari depan, kanan, atau atas | `1`, `3`, dan `7` di numpad, atau sumbu pada gizmo. `9` untuk sisi seberang |
+| Memutar sedikit demi sedikit         | `2`, `4`, `6`, dan `8` di numpad                                            |
+| Kembali ke robot atau lantai         | `.` di numpad                                                               |
+
 ![Anda di depan gedung sendiri. Satpam meminta kartu akses.](docs/images/walk.jpg)
 
 **Project baru** dimulai di ruang rapat. Tulis hasil yang Anda mau, lalu rekrut timnya: Roboarium menyarankan siapa yang dibutuhkan, dan menuliskannya ke `.claude/agents` di folder baru.
 
-Kota ini mengikuti jam komputer Anda dan cuaca Jakarta yang sebenarnya, dari data terbuka [BMKG](https://www.bmkg.go.id), jadi semua orang melihat langit yang sama. `ROBOARIUM_WEATHER=off` mematikannya.
+Kota ini mengikuti jam komputer Anda dan cuaca Jakarta yang sebenarnya, dari data terbuka [BMKG](https://www.bmkg.go.id), jadi semua orang melihat langit yang sama. Setiap keadaan cuaca dari BMKG punya awannya sendiri, dari hari cerah sampai hujan petir. `ROBOARIUM_WEATHER=off` mematikannya.
 
 Komputer yang lambat mendapat bayangan lebih sederhana dan hiasan lebih sedikit, dan pada akhirnya 30 gambar per detik yang rata. Gambarnya tetap tajam.
 
 ## Memantau dari tempat lain
 
-Di komputer tempat agent bekerja, jalankan `npm start -- connect --relay https://relay-anda.example`. Muncul tautan dan kode QR untuk ponsel Anda.
+Sebuah server kecil mempertemukan komputer dan ponsel Anda.
+
+**Di server yang memakai akun, masuk dulu.** Buka halamannya, lanjutkan dengan GitHub atau Google, lalu beri nama gedung Anda. Setelah itu halamannya menampilkan satu perintah untuk komputer tempat agent bekerja. Komputer tanpa akun akan ditolak.
+
+**Di server Anda sendiri tanpa akun,** jalankan ini. Muncul tautan dan kode QR:
+
+```sh
+npx roboarium connect --relay https://relay-anda.example
+```
 
 - Perangkat baru mengetuk dulu. Kedua layar menampilkan kode yang sama, dan Anda mengizinkannya di komputer.
-- Pekerjaan agent dienkripsi antara komputer Anda dan perangkat itu. Server di tengahnya tidak punya kunci.
+- Pekerjaan agent dienkripsi antara komputer Anda dan perangkat itu. Servernya tidak punya kunci.
 - Yang memantau tidak bisa mengendalikan: tidak ada pesan, izin, atau tugas baru.
-- `--new-link` mengeluarkan semua orang.
+- `--new-link` mengeluarkan semua orang. Satu tautan hanya jalan di satu komputer pada satu waktu, yaitu yang terbaru.
 
-Cara menjalankan server sendiri, dengan login GitHub dan Google, ada di [README bahasa Inggris](README.md#run-a-server-for-yourself-and-others). Halaman `/privacy` dan `/terms` di server itu bisa dibaca siapa saja tanpa masuk.
+Cara menjalankan server sendiri dengan Docker, termasuk login GitHub dan Google, ada di [docs/hosting.md](docs/hosting.md) (bahasa Inggris). Server publik terbuka di [roboarium.rnevio.com](https://roboarium.rnevio.com).
 
 ## Yang didukung
 

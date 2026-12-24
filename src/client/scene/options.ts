@@ -2,6 +2,7 @@
 import type { Vector3 } from 'three';
 
 import type { Crowd } from '../data/crowd.ts';
+import type { Nav } from '../data/nav.ts';
 import type { GuardOf, Hit } from './pointer.ts';
 import type { StationName } from './stations.ts';
 
@@ -19,6 +20,8 @@ export interface SceneOptions {
   before: Stay | null;
   /** The others on the street, where there is a city. */
   crowd: Crowd | null;
+  /** The gizmo, which turns with the camera and turns it. */
+  nav: Nav;
   onHover: (hit: Hit, x: number, y: number) => void;
   onPick: (agentId: string | null) => void;
   onGuard: (guard: GuardOf) => void;

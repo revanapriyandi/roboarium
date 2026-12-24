@@ -1,0 +1,158 @@
+/* Where one finds it in Blender: in the corner above, below the bar and the weather. */
+.navigate {
+  position: fixed;
+  top: calc(var(--edge) + 92px);
+  right: var(--edge);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 104px;
+  animation: from-right 0.6s 0.2s var(--spring) backwards;
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+}
+
+.gizmo {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.gizmo:hover,
+.gizmo:active,
+.gizmo:focus-within {
+  background: var(--glass);
+}
+
+.gizmo:active {
+  cursor: grabbing;
+}
+
+/* The colours that everybody who works in 3D knows. */
+.gizmo [data-axis='x'] {
+  --axis: #ff5a70;
+}
+
+.gizmo [data-axis='y'] {
+  --axis: #9bdc3c;
+}
+
+.gizmo [data-axis='z'] {
+  --axis: #5aa9ff;
+}
+
+.gizmo svg {
+  position: absolute;
+  inset: 2px;
+  z-index: 10;
+  width: 100px;
+  height: 100px;
+  pointer-events: none;
+}
+
+.gizmo line {
+  stroke: var(--axis);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.gizmo line.is-back {
+  display: none;
+}
+
+.hud .gizmo button {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: calc(50% - 11px);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--axis);
+  border-radius: 50%;
+  /* What points away is darker, and what points here is bright. */
+  background: color-mix(in oklab, var(--axis), #10181b calc(45% - var(--near, 1) * 45%));
+  color: #10181b;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  /* It follows the camera, and may not lag behind it. */
+  transition: none;
+}
+
+.hud .gizmo button.is-back {
+  background: color-mix(in oklab, var(--axis), #10181b 72%);
+}
+
+/* Larger for a finger than for the eyes. */
+.gizmo button::after {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  content: '';
+}
+
+.gizmo button:hover {
+  border-color: #ffffff;
+}
+
+.drag-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-button:active {
+  cursor: grabbing;
+}
+
+/* Beside an open panel, as the panel is open in the same corner. */
+.hud:has(.panel) .navigate {
+  right: calc(var(--edge) + min(23.5rem, 100vw) + 12px);
+}
+
+@media (width < 720px) {
+  .navigate {
+    top: calc(var(--edge) + 134px);
+  }
+
+  .hud:has(.panel) .navigate {
+    right: var(--edge);
+  }
+}
+
+/* On its side a phone is not high enough for everything below each other. */
+@media (height < 480px) {
+  .navigate {
+    top: calc(var(--edge) + 94px);
+    grid-template-columns: 44px 104px;
+    width: auto;
+  }
+
+  .gizmo {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigate {
+    animation: none;
+  }
+}

@@ -26,6 +26,12 @@ const GROUPS: [title: TextKey, lines: Lines][] = [
     'keys.camera',
     [
       [['V'], 'bar.view'],
+      [['MMB'], 'key.orbit'],
+      [['Shift', 'MMB'], 'key.slide'],
+      [['Ctrl', 'MMB'], 'key.zoom'],
+      [['Num 1', 'Num 3', 'Num 7'], 'key.sides'],
+      [['Num 9'], 'key.other'],
+      [['Num .'], 'key.focus'],
       [['Q', 'E'], 'key.height'],
       [['0', '…', '9'], 'key.level'],
       [['H'], 'bar.home'],

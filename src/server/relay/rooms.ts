@@ -138,6 +138,11 @@ export class Rooms {
     return JSON.stringify(city);
   }
 
+  /** Sends computers away whose account is gone. */
+  sendAway(isWelcome: (id: string) => boolean): void {
+    for (const [id, { desk }] of this.rooms) if (desk && !isWelcome(id)) desk.end();
+  }
+
   /** Keeps the lines open where something in between closes quiet ones. */
   greet(): void {
     for (const room of this.rooms.values()) {

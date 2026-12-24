@@ -96,6 +96,8 @@ export function serveRelay(options: RelayOptions): Promise<Server> {
       const token = /^Bearer ([\w-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
       if (!token) return end(401);
       const id = roomOf(token);
+      // Whoever brings a computer here has signed in before.
+      if (members && !members.hasRoom(id)) return end(403);
       if (method === 'GET') {
         if (!visits.allows(nameOf(request), Date.now())) return end(429);
         return rooms.joinDesk(id, response) ? undefined : end(503);
@@ -131,7 +133,11 @@ export function serveRelay(options: RelayOptions): Promise<Server> {
   const server = createServer((request, response) => {
     answer(request, response).catch(() => response.destroy());
   });
-  const greeting = setInterval(() => (rooms.greet(), crowd.greet()), GREET);
+  const greeting = setInterval(() => {
+    if (members) rooms.sendAway(members.hasRoom);
+    rooms.greet();
+    crowd.greet();
+  }, GREET);
   server.on('close', () => (clearInterval(greeting), crowd.close()));
   return new Promise((resolve, reject) => {
     server.once('error', reject);

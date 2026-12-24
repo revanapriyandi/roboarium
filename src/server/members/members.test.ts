@@ -13,7 +13,7 @@ import { roomOf } from '../relay/rooms.ts';
 import { serveRelay } from '../relay/serve.ts';
 import { createMembers } from './members.ts';
 import { type Provider, providersFrom } from './providers.ts';
-import { operatorFrom } from './settings.ts';
+import { membersFrom, operatorFrom } from './settings.ts';
 import { createStore } from './store.ts';
 
 const operator = { name: 'Ada', contact: 'ada@example.org' };
@@ -202,6 +202,42 @@ test('a computer moves into the building, and the server cannot read its key', a
   // Somebody else cannot look at it.
   const eve = browse(origin);
   assert.equal((await eve.ask(`/me/pair?id=${id}`)).status, 401);
+});
+
+test('a computer without an account stays outside, and one whose account is gone has to leave', async () => {
+  const { origin, members } = await start();
+  const owner = newSecret();
+  const headers = { authorization: `Bearer ${owner}`, 'content-type': 'application/json' };
+  const knock = async (): Promise<number> =>
+    (await fetch(`${origin}/desk`, { method: 'POST', headers, body: 'x' })).status;
+  assert.equal((await fetch(`${origin}/desk`, { headers })).status, 403);
+  assert.equal(await knock(), 403);
+
+  const ada = browse(origin);
+  await ada.signIn();
+  await ada.ask('/me/building', { name: 'Menara Ada' });
+  const id = newSecret();
+  await ada.ask('/me/pair', { id, device: 'x'.repeat(30) });
+  const key = JSON.stringify({ key: 'y'.repeat(30) });
+  assert.equal(
+    (await fetch(`${origin}/pair/${id}`, { method: 'POST', headers, body: key })).status,
+    200,
+  );
+  assert.ok(members.hasRoom(roomOf(owner)));
+  // Allowed now, and only missing its line.
+  assert.equal(await knock(), 409);
+  await ada.ask('/me/remove', {});
+  assert.equal(await knock(), 403);
+});
+
+test('a server that is prepared for accounts lets nobody in before they can sign in', async () => {
+  assert.equal(await membersFrom({}), undefined);
+  const members = await membersFrom({
+    ROBOARIUM_ORIGIN: 'https://city.example',
+    ROBOARIUM_DATA: mkdtempSync(join(tmpdir(), 'members-')),
+  });
+  assert.equal(members?.hasRoom(roomOf(newSecret())), false);
+  members?.close();
 });
 
 test('a building has a name that people can read', () => {

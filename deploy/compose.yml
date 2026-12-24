@@ -1,0 +1,38 @@
+# Listens on this computer only. Something in front of it has to add HTTPS: see docs/hosting.md.
+name: roboarium
+
+services:
+  relay:
+    build: ..
+    image: roboarium
+    restart: unless-stopped
+    init: true
+    env_file:
+      # Written by setup.sh. Without it nobody can sign in, and everybody comes with a link.
+      - path: .env
+        required: false
+    environment:
+      NODE_OPTIONS: --max-old-space-size=400
+    ports:
+      - '127.0.0.1:${ROBOARIUM_PORT:-8090}:8080'
+    volumes:
+      - data:/data
+    # It only ever writes the accounts, and never needs more than this.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+
+volumes:
+  data:

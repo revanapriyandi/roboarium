@@ -53,7 +53,9 @@ export const members = {
   /** A relay without accounts does not know this address. */
   me: async (): Promise<Me> => {
     const response = await fetch('/me');
-    return response.ok ? ((await response.json()) as Me) : { providers: [], account: null };
+    return response.ok
+      ? ((await response.json()) as Me)
+      : { providers: [], account: null, isOpen: true };
   },
   signInAt: (provider: ProviderId): string => `/auth/${provider}`,
   nameBuilding: (name: string) => send<Me>('/me/building', { name }),

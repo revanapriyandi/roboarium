@@ -78,6 +78,8 @@ export async function createStore(folder?: string) {
       leave.run(room, id);
       move.run(room, id);
     },
+    /** Whether somebody with an account brought this computer in. */
+    hasRoom: (room: string): boolean => owner.get(room) !== undefined,
     /** What stands on the building of this computer. */
     buildingOf: (room: string): string | null =>
       (owner.get(room) as { building: string | null } | undefined)?.building ?? null,

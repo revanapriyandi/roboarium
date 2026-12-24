@@ -158,9 +158,23 @@ export interface Project {
   live: number;
 }
 
+/** What the sky does, as weather services tell it. `drizzle` to `downpour` is rain, ever harder. */
+export type SkyKind =
+  | 'clear'
+  | 'partly'
+  | 'cloudy'
+  | 'haze'
+  | 'fog'
+  | 'drizzle'
+  | 'rain'
+  | 'downpour'
+  | 'shower'
+  | 'storm';
+
 /** The weather at one moment. Clouds and rain go from 0 to 1. */
 export interface Hour {
   at: number;
+  kind: SkyKind;
   clouds: number;
   rain: number;
   degrees: number;

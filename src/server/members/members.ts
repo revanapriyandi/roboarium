@@ -32,7 +32,8 @@ interface Pairing {
 export interface MemberOptions {
   /** The address of this server, as browsers see it. */
   origin: string;
-  operator: Operator;
+  /** Left out as long as nobody can sign in. */
+  operator: Operator | undefined;
   providers: Provider[];
   store: Store;
 }
@@ -210,6 +211,7 @@ export function createMembers({ origin, operator, providers, store }: MemberOpti
       }
     },
     buildingOf: store.buildingOf,
+    hasRoom: store.hasRoom,
     /** Who asks, when they are signed in. */
     personOf: (request: IncomingMessage): Account | null =>
       store.find(cookieOf(request, SESSION), Date.now()),

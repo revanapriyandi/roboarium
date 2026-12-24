@@ -23,6 +23,7 @@ import { AlertList } from './ui/alert-list.tsx';
 import { CrewBar } from './ui/crew-bar.tsx';
 import { type DialogName, Dialogs } from './ui/dialogs/dialogs.tsx';
 import { EmptyRoom } from './ui/empty-room.tsx';
+import { Gizmo } from './ui/gizmo.tsx';
 import { type Hovered, HoverTag } from './ui/hover-tag.tsx';
 import { LiftPanel } from './ui/lift-panel.tsx';
 import { Notices } from './ui/notices.tsx';
@@ -140,6 +141,7 @@ export function App() {
     '?': () => setDialog('keys'),
     // In the air, the same keys move the camera.
     ...(isWalking && {
+      Numpad: (floor) => floor <= highest && goTo(floor),
       KeyE: act,
       Space: jump,
       KeyG: () => setEmotesAt(Date.now()),
@@ -204,6 +206,7 @@ export function App() {
             onLift={(way) => (isWalking ? way && climb(way) : setLift(way))}
           />
         )}
+        {received && !isWalking && <Gizmo />}
         <AlertList alerts={alerts} agents={agents} onSelect={setSelectedId} />
         {received && !agents.length && <EmptyRoom />}
         {isRelay && <Arrival me={me} onMe={setMe} code={isStranger ? code : null} />}

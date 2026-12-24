@@ -29,7 +29,8 @@ export interface ShareOptions {
   onKnock: DoorOptions['onKnock'];
   onGuests: (guests: Device[]) => void;
   allowed: DoorOptions['allowed'];
-  onChange: (state: 'here' | 'lost' | 'replaced', watching: number) => void;
+  /** `unknown`: the relay only takes computers whose owner signed in there. */
+  onChange: (state: 'here' | 'lost' | 'replaced' | 'unknown', watching: number) => void;
 }
 
 const pause = (time: number, signal: AbortSignal): Promise<void> =>
@@ -155,6 +156,7 @@ export async function share(options: ShareOptions, signal: AbortSignal): Promise
     let isReplaced = false;
     try {
       const stream = await fetch(`${relay}/desk`, { headers: toRelay, signal: stop });
+      if (stream.status === 403) return onChange('unknown', 0);
       if (!stream.ok) throw new Error(`HTTP ${stream.status}`);
       wait = RETRY.first;
       void send(stop);

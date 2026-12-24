@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { Forecast } from '../../shared/types.ts';
 import { crowd } from '../data/crowd.ts';
+import { nav } from '../data/nav.ts';
 import type { Moves } from '../data/use-moves.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Shown } from '../scene/shown.ts';
@@ -69,6 +70,7 @@ export function Stage(props: Props) {
         isCalm,
         before: stay.current,
         crowd,
+        nav,
         onPick,
         onHover,
         onRoam,

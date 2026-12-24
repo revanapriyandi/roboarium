@@ -57,6 +57,8 @@ export function createGuard(palette: Palette, isCalm: boolean, hasAccess: boolea
     new CylinderGeometry(0.7, 0.7, 2.5, 10).translate(0, 1.2, 0),
     new MeshBasicMaterial({ visible: false }),
   );
+  // For the pointer: whose building it is that this one guards.
+  target.userData.guard = hasAccess ? 'home' : 'other';
   body.add(robot.root, target);
   body.position.set(BEAT.from, LEVEL, BEAT.z);
   const root = new Group();

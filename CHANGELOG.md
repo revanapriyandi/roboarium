@@ -2,12 +2,23 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-25
+
+### Changed
+
+- The package names its author and its home page, and the README starts with `npx roboarium`.
+
+### Fixed
+
+- `roboarium connect` no longer ends with a line about a failed assertion on Windows.
+
+## [0.1.0] - 2026-12-25
 
 ### Added
 
 - One building for all your projects: a lobby with a reception, a floor for every project, offices for those who lead, a lift and stairs. The buildings of others stand around it, and are locked.
 - You as a person in it: behind yourself, through your eyes or from the air, with walking, running, jumping and sitting, a stick for phones, and settings for speed, view and graphics.
+- A camera in the air that works as in Blender: the middle button, `Shift` and `Ctrl`, zooming to the pointer, the number pad, and a gizmo with the axes.
 - A guard who asks for the access card, stops those who have none, and gets angry at whoever pushes.
 - A meeting room where a new project begins, with a recommended team for it.
 - A robot with a desk of its own for every agent of Claude Code, Codex, Copilot CLI, Gemini CLI and OpenCode.
@@ -17,19 +28,23 @@ All notable changes are listed here, following [Keep a Changelog](https://keepac
 - Several accounts for Claude Code and for Codex, to choose from for every new task.
 - Watching from elsewhere over an encrypted relay, for devices that the owner let in, and who can be put out again.
 - Servers with accounts: signing in with GitHub or Google, a name for the building, and one command that brings a computer in.
+- A Docker image for such a server, and a script that asks for everything signing in needs.
 - Meeting others on the street: names, emotes, shaking hands, and a chat with bubbles that also works with a keyboard and a screen reader.
 - What happens to data and the terms of use, at `/privacy` and `/terms`, and next to every step where something is shared.
-- The time of your own clock, and the weather of Jakarta from BMKG.
+- The time of your own clock, and the weather of Jakarta from BMKG, each kind with its own clouds: from threads of ice on a clear day to the anvil and the lightning of a thunderstorm.
 - A steady number of pictures per second on slow devices, without a blurred picture.
 - English and Indonesian, light and dark, and a demo.
 
 ### Security
 
+- A server with accounts only takes computers whose owner has signed in, and sends them away when the account is deleted.
 - Signing out destroys the key to the building in this browser, so an old link in its history leads no further than the door.
 - An account that is deleted is also overwritten on the disk of the server.
 
 ### Fixed
 
+- One finger no longer turns the camera in the air twice as far.
+- A command that fails ends, also when it had started a server.
 - `Enter` presses the button that has the focus again, and no longer opens the chat instead.
 - Before the first hour of the forecast, the city shows that forecast and not made-up rain.
 - Two computers with the same link no longer push each other out for ever. The older one stops.

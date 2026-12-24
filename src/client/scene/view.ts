@@ -1,14 +1,7 @@
 // Renderer and camera: flying to a place, following a robot, and looking around freely.
-import {
-  NeutralToneMapping,
-  type Object3D,
-  PerspectiveCamera,
-  Scene,
-  Vector3,
-  WebGLRenderer,
-} from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 
+import { CLOSEST, createAir, FARTHEST, TILT } from './air.ts';
 import { BODY, createEyes, type Walls } from './eyes.ts';
 import type { Comfort } from './comfort.ts';
 import type { Turn } from './look.ts';
@@ -16,7 +9,8 @@ import { createFlight } from './flight.ts';
 import { FOCUS } from './house.ts';
 import { ease } from './kit.ts';
 import { createQuality, type Level, sharpnessOf } from './quality.ts';
-import { EDGE } from './world/lots.ts';
+import { type Side, SIDES } from './sides.ts';
+import { warmUp } from './warm.ts';
 
 const FROM = new Vector3(0.46, 0.4, 0.86).normalize();
 /** Of the camera, as seen from a door. */
@@ -26,10 +20,6 @@ const HIGH_ABOVE = new Vector3(38, 74, 104);
 const FAR = 25;
 const WIDEST = 1.55;
 const CLOSE = 11;
-const FARTHEST = 135;
-const CLOSEST = 4;
-/** Just above the ground, in radians from straight down. */
-const LOWEST = 1.5;
 /** Of the camera in the air, in degrees from top to bottom. */
 const LENS = 46;
 /** Radians for every point that the mouse goes with the right button down. */
@@ -74,16 +64,15 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
   let pictures = 0;
   const scene = new Scene();
   const camera = new PerspectiveCamera(LENS, 1, 0.5, 900);
-  const controls = new OrbitControls(camera, canvas);
-  const { target } = controls;
-  // The right button belongs to look.ts.
-  controls.mouseButtons.RIGHT = null;
-  controls.enableDamping = !isCalm;
-  controls.screenSpacePanning = false;
-  controls.maxDistance = FARTHEST;
-  controls.minDistance = CLOSEST;
-  controls.minPolarAngle = 0.15;
-  controls.maxPolarAngle = LOWEST;
+  const air = createAir(camera, canvas, isCalm, {
+    // The camera keeps following somebody while the visitor turns it or zooms.
+    onStart: () => {
+      flight.stop();
+      onRoam();
+    },
+    onSlide: () => letGo(),
+  });
+  const { controls, target } = air;
   camera.position.copy(HIGH_ABOVE);
 
   let hasVisitor = false;
@@ -101,11 +90,6 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
     isFollowing = false;
     onRoam();
   };
-  // The camera keeps following somebody while the visitor turns it or zooms.
-  controls.addEventListener('start', () => {
-    flight.stop();
-    onRoam();
-  });
 
   const resize = (): void => {
     const { clientWidth: wide, clientHeight: high } = canvas;
@@ -157,24 +141,7 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
     isDue: quality.isDue,
     level: quality.level,
     distance: (): number => camera.position.distanceTo(target),
-    /**
-     * Draws everything once, also what is hidden or out of sight. Otherwise the graphics card would
-     * prepare it in the moment in which somebody goes there, and the picture would stand still.
-     */
-    warm: (): void => {
-      const changed: [one: Object3D, visible: boolean, culled: boolean][] = [];
-      scene.traverse((one) => {
-        changed.push([one, one.visible, one.frustumCulled]);
-        [one.visible, one.frustumCulled] = [true, false];
-      });
-      renderer.setScissorTest(true);
-      renderer.setScissor(0, 0, 1, 1);
-      renderer.render(scene, camera);
-      renderer.setScissorTest(false);
-      for (const [one, visible, culled] of changed) {
-        [one.visible, one.frustumCulled] = [visible, culled];
-      }
-    },
+    warm: (): void => warmUp(renderer, scene, camera),
     /** Moves over the land, without the visitor. */
     drift: (way: Vector3): void => {
       target.add(way);
@@ -191,15 +158,42 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
     /** Looks this way from now on, as when the doors of a lift open. */
     turnTo: eyes.turnTo,
     face: eyes.face,
-    /** Closer above zero, and further away below it. */
-    zoom: (way: number, comfort: Comfort): void => {
+    /** Closer above zero, and further away below it. In the air it goes to this point of the page. */
+    zoom: (way: number, comfort: Comfort, at?: [x: number, y: number]): void => {
       if (hasVisitor && !isFollowing) return eyes.zoom(way, comfort);
       const by = Math.exp(-way * IN_AIR);
-      flight.zoom(camera.position.distanceTo(target), (wish) =>
-        Math.min(Math.max(wish * by, CLOSEST), FARTHEST),
+      flight.zoom(
+        camera.position.distanceTo(target),
+        (wish) => Math.min(Math.max(wish * by, CLOSEST), FARTHEST),
+        at && !isFollowing ? air.under(...at) : null,
       );
       onRoam();
     },
+    /** The same as with the mouse, by points of the page. */
+    orbit: (right: number, down: number): void => {
+      flight.stop();
+      const turn = (2 * Math.PI) / canvas.clientHeight;
+      controls.rotateLeft(right * turn);
+      controls.rotateUp(down * turn);
+      onRoam();
+    },
+    slide: (right: number, down: number): void => {
+      letGo();
+      controls.pan(right, down);
+    },
+    lookFrom: (side: Side): void => {
+      flight.turn(SIDES[side].theta, SIDES[side].phi);
+      onRoam();
+    },
+    step: (right: number, up: number): void => {
+      const { theta, phi } = flight.facing();
+      flight.turn(theta + right, Math.min(Math.max(phi - up, TILT.top), TILT.side));
+      onRoam();
+    },
+    facing: (): { theta: number; phi: number } => ({
+      theta: controls.getAzimuthalAngle(),
+      phi: controls.getPolarAngle(),
+    }),
     enterEyes: eyes.enter,
     /** The camera has arrived at the visitor, and moves with them. */
     isOnFoot: (): boolean => isOnFoot,
@@ -260,7 +254,8 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
         goal.copy(robot).setY(robot.y + 1.2);
         if (way) way.to.copy(goal);
         else target.lerp(goal, isCalm ? 1 : ease(4, passed));
-      } else if (!way) {
+      } else if (!way && (look.x || look.y)) {
+        flight.stop();
         // The camera turns on the spot, and goes up or down around what it looks at.
         goal.addVectors(target, offset);
         offset.applyAxisAngle(UP, -look.x * SPIN * comfort.mouse);
@@ -273,17 +268,14 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
       setLens(isOnFoot ? comfort.lens : LENS, isOnFoot, passed);
       controls.enabled = !isOnFoot;
       controls.enablePan = visitor === null;
+      controls.rotateSpeed = comfort.mouse;
       if (isOnFoot) {
         camera.position.addVectors(target, offset);
         camera.lookAt(target);
       } else {
-        target.set(
-          Math.min(Math.max(target.x, -EDGE), EDGE),
-          Math.min(Math.max(target.y, 0.4), ceiling),
-          Math.min(Math.max(target.z, -EDGE), EDGE),
-        );
+        air.hold(ceiling);
         camera.position.addVectors(target, offset);
-        if (!visitor || isWithRobot) controls.update();
+        if (!visitor || isWithRobot) air.update(ceiling);
         else camera.lookAt(target);
       }
       makeRoom(hasPanel, passed);
@@ -295,7 +287,7 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
     },
     dispose: (): void => {
       observer.disconnect();
-      controls.dispose();
+      air.dispose();
       renderer.dispose();
     },
   };

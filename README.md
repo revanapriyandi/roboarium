@@ -22,17 +22,13 @@ Every changed file is a brick in the tower in the middle of its floor, in the co
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. The package is not on npm yet, so run it from the source:
+You need [Node.js](https://nodejs.org) 22.18 or newer. Then:
 
 ```sh
-git clone https://github.com/revanapriyandi/roboarium.git
-cd roboarium
-npm install
-npm run build
-npm start
+npx roboarium
 ```
 
-Your agents appear by themselves. To look around with made-up agents first, use `npm start -- --demo`.
+Your agents appear by themselves. To look around with made-up agents first, use `npx roboarium --demo`. To run it from the source instead, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Move around
 
@@ -52,11 +48,22 @@ You are in the city as a person, and see yourself from behind. `V` changes the v
 
 `?` shows all keys, and `O` sets speed, field of view and graphics.
 
+**From the air the camera works as in Blender:**
+
+| To                                  | Do this                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| Turn around what you look at        | Middle mouse button, the left one on the ground, or one finger                      |
+| Slide                               | `Shift` and the middle button, the hand on the right, or two fingers                |
+| Zoom                                | Scroll towards something, or `Ctrl` and the middle button                           |
+| Look from the front, right or above | `1`, `3` and `7` on the number pad, or an axis of the gizmo. `9` for the other side |
+| Turn step by step                   | `2`, `4`, `6` and `8` on the number pad                                             |
+| Back to the robot or the floor      | `.` on the number pad                                                               |
+
 ![You in front of your building. The guard asks for your access card.](docs/images/walk.jpg)
 
 **A new project** begins in the meeting room. Say what it should become, and recruit the team: Roboarium recommends who is needed, and writes them into `.claude/agents` of the new folder.
 
-The city has the time of your computer and the real weather of Jakarta, from the open data of [BMKG](https://www.bmkg.go.id), so everybody has the same sky. `ROBOARIUM_WEATHER=off` leaves that out.
+The city has the time of your computer and the real weather of Jakarta, from the open data of [BMKG](https://www.bmkg.go.id), so everybody has the same sky. Every kind of weather that BMKG names has its own clouds, from a clear day to a thunderstorm. `ROBOARIUM_WEATHER=off` leaves that out.
 
 A slow computer gets simpler shadows and fewer extras, and in the end an even 30 pictures per second. The picture stays sharp.
 
@@ -70,32 +77,24 @@ A slow computer gets simpler shadows and fewer extras, and in the end an even 30
 
 ## Watch from elsewhere
 
-On the computer with your agents, run `npm start -- connect --relay https://your-relay.example`. It shows a link and a QR code for your phone.
+A small server in between brings your computer and your phone together.
+
+**On a server with accounts, sign in first.** Open its page, continue with GitHub or Google, and give your building a name. The page then shows one command for the computer where your agents work. A computer that nobody signed in for is turned away.
+
+**On a server of your own without accounts,** run this instead. It prints a link and a QR code:
+
+```sh
+npx roboarium connect --relay https://your-relay.example
+```
 
 - A new device knocks first. Both screens show the same code, and you let it in on the computer.
-- Everything is encrypted between your computer and that device. The relay has no key.
+- What your agents do is encrypted between your computer and that device. The server has no key.
 - Who watches cannot steer: no messages, no permissions, no new tasks.
-- `--new-link` puts everybody out.
-
-The same link works on one computer at a time. The newest one has it.
+- `--new-link` puts everybody out. The same link works on one computer at a time, and the newest one has it.
 
 ### Run a server for yourself and others
 
-```sh
-npm start -- relay --port 8080 --behind-proxy
-```
-
-Put it behind a server that adds HTTPS. Without more settings nobody has to sign in, and everybody comes with a link. With these, people sign in with GitHub or Google, give their building a name, and meet on the street, where they can wave, shake hands and chat:
-
-| Variable                                         | Meaning                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `ROBOARIUM_ORIGIN`                               | The address of the server, such as `https://city.example`                     |
-| `ROBOARIUM_GITHUB_ID`, `ROBOARIUM_GITHUB_SECRET` | An OAuth app of GitHub. It comes back to `/auth/github/back`                  |
-| `ROBOARIUM_GOOGLE_ID`, `ROBOARIUM_GOOGLE_SECRET` | The same for Google, with `/auth/google/back`                                 |
-| `ROBOARIUM_OPERATOR`, `ROBOARIUM_CONTACT`        | Who you are, and a mail address or page for questions about data. Both needed |
-| `ROBOARIUM_DATA`                                 | The folder for accounts. `~/.roboarium/relay` when left out                   |
-
-Everybody can read `/privacy` and `/terms` without signing in. They describe what this code does. Read them before you open a server to others, and have them checked where the law asks for more.
+With Docker, yours is up in a few minutes: [docs/hosting.md](docs/hosting.md). People with an account also meet on the street, where they can wave, shake hands and chat. A public one is open at [roboarium.rnevio.com](https://roboarium.rnevio.com).
 
 ## What works with which tool
 

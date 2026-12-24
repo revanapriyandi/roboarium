@@ -1,6 +1,6 @@
 {
   "name": "roboarium",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "An open 3D world where your coding agents are robots. See what Claude Code, Codex, Copilot, Gemini and OpenCode are doing, and steer them.",
   "keywords": [
     "ai-agents",
@@ -16,13 +16,19 @@
     "threejs",
     "3d"
   ],
-  "homepage": "https://github.com/revanapriyandi/roboarium#readme",
-  "bugs": "https://github.com/revanapriyandi/roboarium/issues",
+  "homepage": "https://roboarium.rnevio.com",
+  "bugs": {
+    "url": "https://github.com/revanapriyandi/roboarium/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/revanapriyandi/roboarium.git"
   },
   "license": "MIT",
+  "author": {
+    "name": "M. Revan Apriyandi",
+    "url": "https://github.com/revanapriyandi"
+  },
   "type": "module",
   "bin": {
     "roboarium": "dist/server/main.js"

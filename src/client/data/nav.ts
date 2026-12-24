@@ -1,0 +1,25 @@
+// Between the gizmo on the page and the camera in the scene. The camera turns in every picture, so
+// this goes past React.
+import type { Side } from '../scene/sides.ts';
+
+export interface AirCamera {
+  /** By points of the page, as with a mouse. */
+  orbit: (right: number, down: number) => void;
+  slide: (right: number, down: number) => void;
+  /** Closer above zero. */
+  zoom: (way: number) => void;
+  lookFrom: (side: Side) => void;
+  /** To the right and up, in radians. */
+  step: (right: number, up: number) => void;
+  /** Back to the robot that is selected, or else to the floor that is open. */
+  focus: () => void;
+}
+
+export interface Nav {
+  /** Null as long as there is no scene. */
+  camera: AirCamera | null;
+  /** Hears where the camera is: around, and down from above. */
+  onTurn: ((from: { theta: number; phi: number }) => void) | null;
+}
+
+export const nav: Nav = { camera: null, onTurn: null };
