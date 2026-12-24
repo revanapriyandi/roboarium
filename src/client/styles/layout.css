@@ -181,3 +181,9 @@
   border-radius: 5px;
   font: inherit;
 }
+
+.door-code {
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}

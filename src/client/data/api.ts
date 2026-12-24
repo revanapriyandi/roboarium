@@ -1,5 +1,6 @@
 // Everything the page sends to the server.
 import type { AgentDetail, Tool } from '../../shared/types.ts';
+import { askDetail, isRelay } from './watch.ts';
 
 export type Mode = 'look' | 'edit';
 
@@ -20,7 +21,9 @@ const agentPath = (id: string): string => `/api/agents/${encodeURIComponent(id)}
 
 export const api = {
   detail: (id: string, signal: AbortSignal) =>
-    fetch(agentPath(id), { signal }).then((response) => answerOf<AgentDetail>(response)),
+    isRelay
+      ? askDetail(id, signal)
+      : fetch(agentPath(id), { signal }).then((response) => answerOf<AgentDetail>(response)),
   message: (id: string, text: string, mode: Mode) =>
     post(`${agentPath(id)}/message`, { text, mode }),
   takeOver: (id: string, account: string, text: string, mode: Mode) =>

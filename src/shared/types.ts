@@ -165,4 +165,6 @@ export interface Room {
   /** Which tools can start a new task on this computer. */
   starters: Tool[];
   isDemo: boolean;
+  /** Seen from elsewhere, over a relay. Nothing can be steered from there. */
+  isWatchOnly?: boolean;
 }

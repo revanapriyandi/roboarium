@@ -66,6 +66,18 @@ export const id: Texts = {
   'scene.failed':
     'Peramban ini tidak bisa menampilkan 3D. Daftar dan semua kendali tetap berfungsi.',
 
+  'watch.only': 'Hanya memantau',
+  'watch.lost':
+    'Menunggu komputer tempat agent Anda bekerja. Apakah “roboarium connect” berjalan di sana?',
+  'watch.title': 'Pantau agent Anda dari mana saja',
+  'watch.text':
+    'Jalankan ini di komputer tempat agent bekerja. Lalu buka tautan yang muncul, di sini atau di ponsel.',
+  'door.title': 'Anda di depan pintu',
+  'door.text':
+    'Pemilik mengizinkan Anda masuk lewat komputer tempat “roboarium connect” berjalan. Kode ini harus muncul juga di sana:',
+  'watch.private':
+    'Server ini hanya meneruskan data terenkripsi dan tidak punya kunci untuk membacanya.',
+
   'panel.close': 'Tutup',
   'panel.loading': 'Membaca hasil kerjanya',
   'panel.progress': '{done} dari {total} selesai',

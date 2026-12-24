@@ -10,6 +10,10 @@ import { readKey, writeLink } from './control/home.ts';
 import { Runner } from './control/runner.ts';
 import { startDemo } from './demo/demo.ts';
 import { Live } from './http/live.ts';
+import { serveRelay } from './relay/serve.ts';
+import { connect, findLocal } from './share/command.ts';
+import { readIdentity, relayFrom } from './share/identity.ts';
+import type { Local } from './share/sharing.ts';
 import { type Pages, pagesFrom, serve } from './http/serve.ts';
 import { openInBrowser } from './open.ts';
 import { RoomService } from './room/room.ts';
@@ -22,14 +26,26 @@ const HELP = `Roboarium shows your coding agents at work, and lets you steer the
   roboarium --demo       a room with made-up agents, to look around
   roboarium --port 4117  use another port
   roboarium --no-open    only print the link
+
+  roboarium connect --relay https://example.org
+                         watch this computer from anywhere, with a link
+  roboarium connect --new-link
+                         the same, but everybody is out and the old link stops working
+  roboarium relay --port 8080 --host 127.0.0.1 [--behind-proxy]
+                         run a relay for yourself and others
 `;
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
   options: {
     port: { type: 'string', default: process.env.PORT ?? '4117' },
     demo: { type: 'boolean', default: false },
     dev: { type: 'boolean', default: false },
     open: { type: 'boolean', default: true },
+    relay: { type: 'string', default: process.env.ROBOARIUM_RELAY },
+    'new-link': { type: 'boolean', default: false },
+    host: { type: 'string', default: '127.0.0.1' },
+    'behind-proxy': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
   allowNegative: true,
@@ -51,9 +67,7 @@ async function devPages(root: string): Promise<Pages> {
   return (request, response) => vite.middlewares(request, response);
 }
 
-async function main(): Promise<void> {
-  if (values.help) return console.log(HELP);
-  const root = rootOf();
+async function startLocal(root: string, isQuiet: boolean): Promise<Local> {
   const demo = values.demo ? startDemo() : null;
   const key = readKey();
   installScript(join(root, 'hooks', 'roboarium-hook.mjs'));
@@ -65,11 +79,38 @@ async function main(): Promise<void> {
   const pages = values.dev ? await devPages(root) : pagesFrom(join(root, 'dist', 'web'));
   const [, port] = await serve({ room, desk, live, reported }, key, pages, Number(values.port));
   if (!values.demo) writeLink(port, key);
+  if (isQuiet) return { port, key };
   const link = `http://localhost:${port}/?key=${key}`;
   console.log(
     `\n  Roboarium is open: ${link}\n\n  This link is private: whoever has it can steer your agents.\n`,
   );
   if (values.open && !values.dev) openInBrowser(link);
+  return { port, key };
+}
+
+async function startRelay(root: string): Promise<void> {
+  const { host, port, 'behind-proxy': isBehindProxy } = values;
+  const web = join(root, 'dist', 'web');
+  await serveRelay({ host, port: Number(port), web, isBehindProxy });
+  console.log(`\n  The relay listens on http://${host}:${port}\n`);
+}
+
+async function startSharing(root: string): Promise<void> {
+  const relay = relayFrom(values.relay);
+  const running = values.demo ? null : await findLocal();
+  const local = running ?? (await startLocal(root, true));
+  await connect(local, relay, readIdentity(values['new-link']));
+  process.exit();
+}
+
+async function main(): Promise<void> {
+  const [command, ...others] = positionals;
+  if (values.help) return console.log(HELP);
+  const root = rootOf();
+  if (command === 'relay' && !others.length) return startRelay(root);
+  if (command === 'connect' && !others.length) return startSharing(root);
+  if (command) throw new Error(`Unknown command: ${positionals.join(' ')}\n\n${HELP}`);
+  await startLocal(root, false);
 }
 
 main().catch((error: unknown) => {

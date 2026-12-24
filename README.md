@@ -69,6 +69,17 @@ Up to nine projects have a workshop at the same time. The list always shows ever
 | `--port 4117` | Use another port                             |
 | `--no-open`   | Only print the link, do not open the browser |
 
+## Watch from elsewhere
+
+On the computer with your agents, run `npm start -- connect --relay https://your-relay.example`. It shows a link and a QR code for your phone.
+
+- A new device knocks first. Both screens show the same code, and you let it in on the computer.
+- Everything is encrypted between your computer and that device. The relay has no key.
+- Who watches cannot steer: no messages, no permissions, no new tasks.
+- `--new-link` puts everybody out.
+
+There is no public relay yet. Run your own with `npm start -- relay --port 8080 --behind-proxy`, behind a server that adds HTTPS.
+
 ## What works with which tool
 
 | Tool                                 | Watch          | Start a task | Continue a session | Message while it works       |

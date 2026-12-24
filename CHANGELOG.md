@@ -14,4 +14,5 @@ All notable changes are listed here, following [Keep a Changelog](https://keepac
 - A robot with a desk of its own for every agent of Claude Code, Codex, Copilot CLI, Gemini CLI and OpenCode.
 - Alerts for questions, conflicts, loops, silence and used-up allowances.
 - Steering: messages, permissions, stopping, new tasks, and handing a session to another account.
+- Watching from elsewhere over an encrypted relay, for devices that the owner let in.
 - English and Indonesian, light and dark, and a demo.

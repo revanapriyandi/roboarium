@@ -6,6 +6,7 @@ import { inProject } from './data/in-project.ts';
 import { useRoom } from './data/use-room.ts';
 import { useTheme } from './data/use-theme.ts';
 import { useWalkKeys } from './data/use-walk-keys.ts';
+import { hasLink, isRelay } from './data/watch.ts';
 import { useLanguage } from './i18n/language.tsx';
 import type { Hit } from './scene/pointer.ts';
 import { AlertList } from './ui/alert-list.tsx';
@@ -13,6 +14,7 @@ import { CrewBar } from './ui/crew-bar.tsx';
 import { AccountsDialog } from './ui/dialogs/accounts-dialog.tsx';
 import { ConnectDialog } from './ui/dialogs/connect-dialog.tsx';
 import { TaskDialog } from './ui/dialogs/task-dialog.tsx';
+import { Door } from './ui/door.tsx';
 import { EmptyRoom } from './ui/empty-room.tsx';
 import { type Hovered, HoverTag } from './ui/hover-tag.tsx';
 import { AgentPanel } from './ui/panel/agent-panel.tsx';
@@ -20,6 +22,7 @@ import { RoamHint } from './ui/roam-hint.tsx';
 import { Stage } from './ui/stage.tsx';
 import { TalkPrompt } from './ui/talk-prompt.tsx';
 import { type DialogName, TopBar } from './ui/top-bar.tsx';
+import { WatchStart } from './ui/watch-start.tsx';
 
 const NOTHING: Room = {
   agents: [],
@@ -34,7 +37,7 @@ const NOTHING: Room = {
 
 export function App() {
   const { t } = useLanguage();
-  const { room: received, isLost } = useRoom();
+  const { room: received, isLost, code } = useRoom();
   const { isDark, toggle } = useTheme();
   const [project, setProject] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -105,16 +108,18 @@ export function App() {
       />
       {isLost && (
         <p className="lost" role="alert">
-          {t('bar.lost')}
+          {t(isRelay ? 'watch.lost' : 'bar.lost')}
         </p>
       )}
       <AlertList alerts={alerts} agents={agents} onSelect={setSelectedId} />
       {received && !agents.length && <EmptyRoom />}
+      {isRelay && !hasLink && <WatchStart />}
+      {code && !received && <Door code={code} />}
       <CrewBar
         agents={agents}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        onNewTask={() => setDialog('task')}
+        onNewTask={isRelay ? undefined : () => setDialog('task')}
       />
       {near && <TalkPrompt agent={near} onTalk={talk} />}
       {!near && !hasRoamed && !selected && agents.length > 0 && <RoamHint isWalking={isWalking} />}

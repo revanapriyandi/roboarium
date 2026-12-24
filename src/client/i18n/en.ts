@@ -63,6 +63,16 @@ export const en = {
   'walk.talk': 'Talk to {name}',
   'scene.failed': 'This browser cannot show 3D. The list and all controls still work.',
 
+  'watch.only': 'Watching only',
+  'watch.lost': 'Waiting for the computer with your agents. Is “roboarium connect” running there?',
+  'watch.title': 'Watch your agents from anywhere',
+  'watch.text':
+    'Run this on the computer where they work. Then open the link it shows, here or on your phone.',
+  'door.title': 'You are at the door',
+  'door.text':
+    'The owner lets you in, on the computer where “roboarium connect” runs. This code has to stand there too:',
+  'watch.private': 'This server passes everything on encrypted, and has no key to read it.',
+
   'panel.close': 'Close',
   'panel.loading': 'Reading what it did',
   'panel.progress': '{done} of {total} done',

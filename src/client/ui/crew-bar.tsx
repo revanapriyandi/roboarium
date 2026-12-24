@@ -20,7 +20,8 @@ interface Props {
   agents: Agent[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  onNewTask: () => void;
+  /** Left out where nothing can be started. */
+  onNewTask?: () => void;
 }
 
 /** Everybody in the room as a button: for keyboards, screen readers and small screens. */
@@ -76,10 +77,12 @@ export function CrewBar({ agents, selectedId, onSelect, onNewTask }: Props) {
           })}
         </ul>
       </div>
-      <button type="button" className="button primary" onClick={onNewTask}>
-        <Icon name="plus" />
-        {t('crew.new')}
-      </button>
+      {onNewTask && (
+        <button type="button" className="button primary" onClick={onNewTask}>
+          <Icon name="plus" />
+          {t('crew.new')}
+        </button>
+      )}
     </footer>
   );
 }

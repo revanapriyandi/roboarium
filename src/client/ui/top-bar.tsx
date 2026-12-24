@@ -1,4 +1,5 @@
 import type { Room } from '../../shared/types.ts';
+import { isRelay } from '../data/watch.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import { FullscreenButton } from './fullscreen-button.tsx';
 import { IconButton } from './icon-button.tsx';
@@ -39,18 +40,27 @@ export function TopBar(props: Props) {
             ))}
           </select>
         )}
-        {isDemo && <span className="demo-note">{t('bar.demo')}</span>}
+        {isRelay && <span className="demo-note">{t('watch.only')}</span>}
+        {isDemo && !isRelay && <span className="demo-note">{t('bar.demo')}</span>}
       </div>
       <nav className="tools" aria-label="Roboarium">
         <IconButton icon="home" label={t('bar.home')} onClick={() => onProject(project)} />
         <IconButton icon="walk" label={t('bar.walk')} aria-pressed={isWalking} onClick={onWalk} />
         <FullscreenButton />
-        <IconButton
-          icon={isConnected ? 'plug' : 'unplug'}
-          label={t('bar.connect')}
-          onClick={() => onOpen('connect')}
-        />
-        <IconButton icon="account" label={t('bar.accounts')} onClick={() => onOpen('accounts')} />
+        {!isRelay && (
+          <>
+            <IconButton
+              icon={isConnected ? 'plug' : 'unplug'}
+              label={t('bar.connect')}
+              onClick={() => onOpen('connect')}
+            />
+            <IconButton
+              icon="account"
+              label={t('bar.accounts')}
+              onClick={() => onOpen('accounts')}
+            />
+          </>
+        )}
         <IconButton icon="language" label={t('bar.language')} onClick={toggle} />
         <IconButton
           icon={isDark ? 'sun' : 'moon'}
