@@ -183,7 +183,7 @@ export const en = {
   'pair.stays':
     'Your files stay on your computer. This server passes the rest on encrypted, and cannot read it.',
   'pair.allowed': 'Code of an employer or a client? Make sure that you may show it.',
-  'notice.both': 'Data and terms',
+  'notice.both': 'About, data and terms',
   'notice.since': 'Valid since {date}',
   'notice.who': 'Who runs this server',
   'notice.operator': 'For questions, or to see, correct or delete your data:',

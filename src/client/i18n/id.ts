@@ -188,7 +188,7 @@ export const id: Texts = {
   'pair.stays':
     'Berkas Anda tetap di komputer. Sisanya lewat server ini dalam keadaan terenkripsi, dan server tidak bisa membacanya.',
   'pair.allowed': 'Kode milik kantor atau klien? Pastikan Anda boleh menampilkannya.',
-  'notice.both': 'Data dan syarat',
+  'notice.both': 'Tentang, data, dan syarat',
   'notice.since': 'Berlaku sejak {date}',
   'notice.who': 'Pengelola server ini',
   'notice.operator': 'Untuk bertanya, atau melihat, membetulkan, dan menghapus data Anda:',

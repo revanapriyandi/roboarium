@@ -1,10 +1,11 @@
 // What happens to data, and what everybody agrees to. Every line has to be true for the code:
 // whoever changes what is stored, sent or shown changes it here as well, and the date below.
 import type { IconName } from '../ui/icon-shapes.ts';
+import { ABOUT } from './about.ts';
 
 export const CHANGED = '2026-12-25';
 
-export type NoticeName = 'privacy' | 'terms';
+export type NoticeName = 'about' | 'privacy' | 'terms';
 
 export interface NoticePart {
   icon: IconName;
@@ -23,6 +24,7 @@ export interface NoticeText {
 }
 
 const en: Record<NoticeName, NoticeText> = {
+  about: ABOUT.en,
   privacy: {
     title: 'Your data',
     intro: 'Projects can belong to you, your employer or your clients. This is who can see what.',
@@ -157,6 +159,7 @@ const en: Record<NoticeName, NoticeText> = {
 };
 
 const id: Record<NoticeName, NoticeText> = {
+  about: ABOUT.id,
   privacy: {
     title: 'Data Anda',
     intro: 'Project bisa milik Anda, kantor, atau klien. Inilah siapa yang bisa melihat apa.',

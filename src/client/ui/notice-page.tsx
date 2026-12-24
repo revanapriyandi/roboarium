@@ -8,7 +8,7 @@ import { useLanguage } from '../i18n/language.tsx';
 import { CHANGED, type NoticeName, type NoticePart } from '../i18n/notice.ts';
 import { Icon } from './icon.tsx';
 
-const NAMES: NoticeName[] = ['privacy', 'terms'];
+const NAMES: NoticeName[] = ['about', 'privacy', 'terms'];
 
 /** What the address asks for, or null for the world itself. */
 export const noticeAt = (path: string): NoticeName | null =>
@@ -82,7 +82,7 @@ export function NoticePage({ name }: { name: NoticeName }) {
         <div className="notice-top">
           <h1>{title}</h1>
           <p>{intro}</p>
-          <small>{t('notice.since', { date })}</small>
+          {name !== 'about' && <small>{t('notice.since', { date })}</small>}
         </div>
         {parts.map(({ points, ...part }) => (
           <Card key={part.icon} {...part} isOpen={isWide}>

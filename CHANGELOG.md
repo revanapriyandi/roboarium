@@ -2,6 +2,12 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- A page at `/about` that says what Roboarium is and why somebody signs in, without an account.
+
 ## [0.1.1] - 2026-12-25
 
 ### Changed

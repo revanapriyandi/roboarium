@@ -125,7 +125,7 @@ test('somebody signs in, names the building, and is the same person the next tim
 
 test('whoever keeps data of others says who they are, on a page that everybody can read', async () => {
   const { origin } = await start();
-  for (const page of ['/privacy', '/terms']) {
+  for (const page of ['/about', '/privacy', '/terms']) {
     const response = await fetch(origin + page);
     assert.equal(response.status, 200);
     assert.match(await response.text(), /data-relay/);

@@ -14,7 +14,7 @@ const TYPES: Record<string, string> = {
 
 /** All of them are the same file. The page looks at its own address. */
 export const isPage = (path: string): boolean =>
-  ['/', '/index.html', '/privacy', '/terms'].includes(path);
+  ['/', '/index.html', '/about', '/privacy', '/terms'].includes(path);
 
 export function sendFile(response: ServerResponse, root: string, path: string): boolean {
   const file = normalize(join(root, isPage(path) ? 'index.html' : decodeURIComponent(path)));

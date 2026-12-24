@@ -8,13 +8,16 @@ const NAMES: Record<ProviderId, string> = { github: 'GitHub', google: 'Google' }
 
 /** The first thing on a hosted Roboarium. There is no password, and so none to lose. */
 export function SignIn({ providers }: { providers: ProviderId[] }) {
-  const { t } = useLanguage();
+  const { t, notices } = useLanguage();
   const hasFailed = new URLSearchParams(location.search).get('sign-in') === 'failed';
   return (
     <>
       <img src="/favicon.svg" alt="" width="58" height="58" />
       <h2>{t('sign.title')}</h2>
       <p>{t('sign.text')}</p>
+      <small className="notice-links">
+        <a href="/about">{notices.about.title}</a>
+      </small>
       {hasFailed && <p role="alert">{t('sign.failed')}</p>}
       <div className="sign-ways">
         {providers.map((provider) => (
