@@ -1,0 +1,138 @@
+.crew-bar {
+  position: fixed;
+  inset: auto var(--edge) max(var(--edge), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.crew-bar > * {
+  pointer-events: auto;
+}
+
+.crew-bar .button {
+  flex: none;
+  min-height: 52px;
+  box-shadow: var(--lifted);
+}
+
+.crew-frame {
+  min-width: 0;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+}
+
+.crew-frame:has(.crew:empty) {
+  display: none;
+}
+
+@property --fade-start {
+  inherits: false;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
+@property --fade-end {
+  inherits: false;
+  initial-value: 0px;
+  syntax: '<length>';
+}
+
+/* No scrollbar. A soft edge tells that there are more, where the browser can do it. */
+.crew {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 5px;
+  border-radius: inherit;
+  scrollbar-width: none;
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation: more-to-see linear;
+  animation-timeline: scroll(self inline);
+}
+
+@keyframes more-to-see {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 44px;
+  }
+
+  8% {
+    --fade-start: 44px;
+  }
+
+  92% {
+    --fade-end: 44px;
+  }
+
+  100% {
+    --fade-start: 44px;
+    --fade-end: 0px;
+  }
+}
+
+.crew-member {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 10px 0 5px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.crew-member:hover {
+  background: var(--sunk);
+}
+
+.crew-member[aria-pressed='true'] {
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.crew-member[data-state='asking'] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.crew-member:is([data-state='done'], [data-state='stopped'], [data-state='idle']) {
+  color: var(--soft);
+}
+
+.crew-name {
+  overflow: hidden;
+  max-width: 8.5rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crew-member progress {
+  position: absolute;
+  right: 10px;
+  bottom: 2px;
+  left: 45px;
+  width: auto;
+  height: 3px;
+}
+
+@media (width < 720px) {
+  .crew-bar {
+    justify-content: space-between;
+  }
+
+  .crew-name {
+    max-width: 5.5rem;
+  }
+}

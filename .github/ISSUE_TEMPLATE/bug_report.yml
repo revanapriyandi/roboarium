@@ -1,0 +1,24 @@
+name: Something is wrong
+description: An agent is missing, shown wrongly, or cannot be steered
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please remove keys and private paths from logs and screenshots.
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Agent and version
+      placeholder: Claude Code 2.1.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and Node.js version
+    validations:
+      required: true

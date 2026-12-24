@@ -1,0 +1,86 @@
+.sections > details {
+  padding-block: 9px;
+  border-top: 1px solid var(--line);
+}
+
+summary {
+  cursor: pointer;
+}
+
+.sections > details > summary {
+  font-weight: 600;
+}
+
+.sections > details[open] > summary {
+  margin-bottom: 7px;
+}
+
+.todos,
+.files {
+  display: grid;
+  gap: 6px;
+}
+
+.todos li {
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.todos .icon {
+  margin-top: 2px;
+}
+
+.todos [data-state='done'] {
+  color: var(--soft);
+}
+
+.todos [data-state='done'] .icon {
+  color: var(--good);
+}
+
+.todos [data-state='doing'] {
+  font-weight: 600;
+}
+
+.files li {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.files small {
+  color: var(--soft);
+}
+
+.brief {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-inline: 6px;
+  border-radius: var(--small);
+}
+
+summary.step:hover {
+  background: var(--sunk);
+}
+
+.step span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steps details[open] {
+  padding-bottom: 8px;
+}
+
+.steps pre + pre {
+  margin-top: 4px;
+}

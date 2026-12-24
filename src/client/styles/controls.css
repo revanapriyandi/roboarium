@@ -1,0 +1,133 @@
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--small);
+  background: var(--paper);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button:hover:enabled {
+  background: var(--sunk);
+}
+
+.button:active:enabled {
+  translate: 0 1px;
+}
+
+.button.primary {
+  border-color: transparent;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.button.primary:hover:enabled {
+  background: color-mix(in oklab, var(--action), var(--ink) 18%);
+}
+
+.button.danger {
+  color: var(--bad);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--small);
+  background: transparent;
+}
+
+.icon-button:hover {
+  background: var(--sunk);
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in oklab, var(--soft), var(--paper) 25%);
+  border-radius: var(--small);
+  background: var(--paper);
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+}
+
+::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.field {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field > span {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+progress {
+  appearance: none;
+  overflow: hidden;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--good);
+  transition: inline-size 0.4s ease;
+}
+
+progress::-moz-progress-bar {
+  background: var(--good);
+}

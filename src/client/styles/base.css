@@ -1,0 +1,93 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Thin, and only there while the pointer or the keyboard is in the list. No jump, as it keeps its place. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in oklab, var(--soft), transparent 45%) transparent;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--backdrop);
+  color: var(--ink);
+  font: 400 0.875rem/1.45 var(--font);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+pre {
+  overflow: auto;
+  max-height: 12rem;
+  padding: 8px 10px;
+  border-radius: var(--small);
+  background: var(--sunk);
+  font:
+    0.78rem/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+time {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+[role='alert'],
+.is-bad {
+  color: var(--bad);
+}
+
+.is-good {
+  color: var(--good);
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.portrait {
+  flex: none;
+}

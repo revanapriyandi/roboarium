@@ -1,0 +1,157 @@
+.panel {
+  position: fixed;
+  top: calc(var(--edge) + 60px);
+  right: var(--edge);
+  bottom: calc(var(--edge) + 68px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(23.5rem, calc(100vw - 2 * var(--edge)));
+  overflow: hidden;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 8px 12px 14px;
+}
+
+.panel-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-head h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.panel-head p {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.panel-body {
+  /* A scrolling child would otherwise be squeezed to nothing. */
+  grid-auto-rows: max-content;
+  display: grid;
+  flex: 1;
+  /* Never wider than the panel, however long a line inside is. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 2px 16px 16px;
+}
+
+.now {
+  display: grid;
+  gap: 7px;
+}
+
+.now p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.now-action strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.now-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.said {
+  max-height: 11rem;
+  overflow-y: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: var(--small);
+  white-space: pre-line;
+}
+
+.notice.you,
+.permit {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.notice.bad {
+  background: var(--bad-back);
+}
+
+.permit {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--small);
+}
+
+.permit pre {
+  background: rgb(255 255 255 / 55%);
+}
+
+.permit .button {
+  background: transparent;
+  border-color: var(--on-signal);
+}
+
+.permit .button.primary {
+  background: var(--on-signal);
+  color: #ffffff;
+}
+
+.message {
+  display: grid;
+  gap: 9px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.message p {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.message p[role='alert'] {
+  color: var(--bad);
+}
+
+/* A sheet from below that leaves the robot in sight. */
+@media (width < 720px) {
+  .panel {
+    top: 42%;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    width: 100%;
+    border-radius: var(--large) var(--large) 0 0;
+  }
+
+  /* Smaller letters make phones zoom into the field. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

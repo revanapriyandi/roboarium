@@ -1,0 +1,77 @@
+dialog {
+  width: min(31rem, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 2 * var(--edge));
+  padding: 0;
+  border: 0;
+  border-radius: var(--large);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lifted);
+}
+
+dialog::backdrop {
+  background: rgb(12 20 18 / 55%);
+}
+
+.dialog,
+.dialog form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialog {
+  padding: 16px 20px 20px;
+}
+
+.dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -8px;
+}
+
+.dialog h2 {
+  font-size: 1.2rem;
+}
+
+.dialog .button {
+  justify-self: end;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 12px;
+}
+
+.accounts {
+  display: grid;
+  border-block: 1px solid var(--line);
+}
+
+.accounts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.accounts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.accounts span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.accounts small {
+  color: var(--soft);
+}
+
+.dialog .add-account {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
