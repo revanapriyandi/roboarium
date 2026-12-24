@@ -3,6 +3,7 @@ import type { Group } from 'three';
 import type { Kind } from '../../../shared/types.ts';
 import { bake } from '../bake.ts';
 import { createSheet, drawIcon } from '../glyph.ts';
+import { SEATS } from '../floors.ts';
 import { box, group, lit, matte, place, tube } from '../kit.ts';
 import type { Palette } from '../palette.ts';
 import { DESKS } from '../places.ts';
@@ -25,7 +26,7 @@ const ICON = { read: 'read', test: 'test', run: 'run', think: 'think', rest: 'th
 const [SCREEN_WIDE, SCREEN_HIGH] = [256, 120];
 
 /** A white desk that goes up and down, with a keyboard and a lamp or a plant. */
-function tableOf({ wood, white, metal, ink, leaf, isDark }: Palette) {
+export function tableOf({ wood, white, metal, ink, leaf, isDark }: Palette) {
   const [top, oak, steel, dark] = [
     matte(white, 0.45),
     matte(wood, 0.7),
@@ -67,7 +68,9 @@ function shorten(pen: CanvasRenderingContext2D, name: string, wide: number): str
 export function desksOf(palette: Palette): Desks {
   const { zones } = palette;
   const tableAt = tableOf(palette);
-  const tables = bake(group(...DESKS.map(([x, z], i) => place(tableAt(i), [x, 0, z]))));
+  // Those in the offices come with the offices.
+  const hall = DESKS.slice(0, SEATS);
+  const tables = bake(group(...hall.map(([x, z], i) => place(tableAt(i), [x, 0, z]))));
 
   const computers = DESKS.map(([x, z], i) => {
     const screen = createSheet(1.05, [SCREEN_WIDE, SCREEN_HIGH]);

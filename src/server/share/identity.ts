@@ -1,6 +1,6 @@
 // The link to this computer. It stays the same, so that a bookmark on a phone goes on working.
 import { randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { prepareHome } from '../control/home.ts';
@@ -22,7 +22,10 @@ const isSecret = (value: unknown): value is string =>
 const pathOf = (): string => join(prepareHome(), 'share.json');
 
 export function writeIdentity(identity: Identity): void {
-  writeFileSync(pathOf(), JSON.stringify(identity), { mode: 0o600 });
+  // In one move, because another program may be reading it right now.
+  const draft = `${pathOf()}.${process.pid}`;
+  writeFileSync(draft, JSON.stringify(identity), { mode: 0o600 });
+  renameSync(draft, pathOf());
 }
 
 function isGuest(value: unknown): value is Device {
@@ -30,19 +33,20 @@ function isGuest(value: unknown): value is Device {
   return typeof key === 'string' && typeof name === 'string';
 }
 
-export function readIdentity(isNew = false): Identity {
-  if (!isNew) {
-    try {
-      const { owner, key, guests } = JSON.parse(
-        readFileSync(pathOf(), 'utf8'),
-      ) as Partial<Identity>;
-      if (isSecret(owner) && isSecret(key)) {
-        return { owner, key, guests: Array.isArray(guests) ? guests.filter(isGuest) : [] };
-      }
-    } catch {
-      // Nothing was shared from here so far.
-    }
+/** Null when there is none, or when it cannot be read right now. */
+export function knownIdentity(): Identity | null {
+  try {
+    const { owner, key, guests } = JSON.parse(readFileSync(pathOf(), 'utf8')) as Partial<Identity>;
+    if (!isSecret(owner) || !isSecret(key)) return null;
+    return { owner, key, guests: Array.isArray(guests) ? guests.filter(isGuest) : [] };
+  } catch {
+    return null;
   }
+}
+
+export function readIdentity(isNew = false): Identity {
+  const known = isNew ? null : knownIdentity();
+  if (known) return known;
   const secret = (): string => randomBytes(32).toString('base64url');
   const identity: Identity = { owner: secret(), key: secret(), guests: [] };
   writeIdentity(identity);

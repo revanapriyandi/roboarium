@@ -28,6 +28,7 @@ export interface ShareOptions {
   identity: Identity;
   onKnock: DoorOptions['onKnock'];
   onGuests: (guests: Device[]) => void;
+  allowed: DoorOptions['allowed'];
   onChange: (state: 'here' | 'lost' | 'replaced', watching: number) => void;
 }
 
@@ -39,11 +40,11 @@ const pause = (time: number, signal: AbortSignal): Promise<void> =>
   });
 
 export async function share(options: ShareOptions, signal: AbortSignal): Promise<void> {
-  const { local, relay, identity, onKnock, onGuests, onChange } = options;
+  const { local, relay, identity, onChange, ...answers } = options;
   const id = roomOf(identity.owner);
   const key = await importKey(identity.key);
-  const door = await createDoor({ room: id, guests: identity.guests, onKnock, onGuests });
-  const insideKey = await importKey(door.key);
+  const door = await createDoor({ room: id, guests: identity.guests, ...answers });
+  let insideKey = await importKey(door.key());
   const toLocal = { authorization: `Bearer ${local.key}` };
   const toRelay = { authorization: `Bearer ${identity.owner}` };
   const here = `http://localhost:${local.port}`;
@@ -118,6 +119,10 @@ export async function share(options: ShareOptions, signal: AbortSignal): Promise
     while (!stop.aborted) {
       await pause(EVERY, stop);
       const now = Date.now();
+      if (await door.refresh()) {
+        insideKey = await importKey(door.key());
+        isDue = true;
+      }
       if (stop.aborted || !watching || !room || (!isDue && now - sentAt < STILL_THERE)) continue;
       isDue = false;
       try {
@@ -147,6 +152,7 @@ export async function share(options: ShareOptions, signal: AbortSignal): Promise
   while (!signal.aborted) {
     const line = new AbortController();
     const stop = AbortSignal.any([signal, line.signal]);
+    let isReplaced = false;
     try {
       const stream = await fetch(`${relay}/desk`, { headers: toRelay, signal: stop });
       if (!stream.ok) throw new Error(`HTTP ${stream.status}`);
@@ -156,17 +162,15 @@ export async function share(options: ShareOptions, signal: AbortSignal): Promise
         if (name === 'watching') watch(Number(data) || 0);
         // Not awaited: the owner may take a while to answer the door.
         if (name === 'ask') void hear(data);
-        if (name === 'replaced') {
-          watch(0);
-          line.abort();
-          return onChange('replaced', 0);
-        }
+        // Not left from here: closing the line can fail, and that would begin it all again.
+        isReplaced ||= name === 'replaced';
       }
     } catch {
       // The relay is away. Below is the next try.
     }
     line.abort();
     watch(0);
+    if (isReplaced) return onChange('replaced', 0);
     if (signal.aborted) return;
     onChange('lost', 0);
     await pause(wait * (0.7 + Math.random() * 0.6), signal);

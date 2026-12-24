@@ -12,6 +12,7 @@ import {
 import type { Agent, Alert } from '../../shared/types.ts';
 import { clean } from './clean.ts';
 import { type Feeling, feelingOf, withoutDesk } from './feel.ts';
+import { SEATS } from './floors.ts';
 import type { Occupant } from './furniture/desks.ts';
 import { ease } from './kit.ts';
 import { lookOf } from './looks.ts';
@@ -54,10 +55,15 @@ export function createCrew(scene: Group, palette: Palette, isCalm: boolean) {
 
   /** Whose desk is which. It stays theirs while they rest, until somebody else needs one. */
   const desks: (string | null)[] = DESKS.map(() => null);
-  const hasDesk = (id: string): boolean => {
-    if (desks.includes(id)) return true;
-    let free = desks.indexOf(null);
-    if (free < 0) free = desks.findIndex((one) => members.get(one!)?.feeling.place === 'rest');
+  const hasDesk = (id: string, isChief: boolean): boolean => {
+    const known = desks.indexOf(id);
+    if (known >= 0 && known >= SEATS === isChief) return true;
+    const office = isChief ? desks.indexOf(null, SEATS) : -1;
+    if (known >= 0 && isChief && office < 0) return true;
+    if (known >= 0) desks[known] = null;
+    const hall = desks.slice(0, SEATS);
+    let free = office >= 0 ? office : hall.indexOf(null);
+    if (free < 0) free = hall.findIndex((one) => members.get(one!)?.feeling.place === 'rest');
     if (free < 0) return false;
     desks[free] = id;
     return true;
@@ -165,11 +171,15 @@ export function createCrew(scene: Group, palette: Palette, isCalm: boolean) {
     members: () => [...members.values()],
     get: (id: string) => members.get(id),
 
-    show: (agents: Agent[], alerts: Alert[], now: number): void => {
+    /** `chiefs` work in offices of their own, and also rest there. */
+    show: (agents: Agent[], alerts: Alert[], chiefs: Set<string>, now: number): void => {
       const isFirst = members.size === 0;
       for (const agent of agents) {
-        const wanted = feelingOf(agent, alerts, now);
-        const isSeated = wanted.place !== 'desk' || hasDesk(agent.id);
+        const isChief = chiefs.has(agent.id);
+        const usual = feelingOf(agent, alerts, now);
+        const wanted: Feeling =
+          isChief && usual.place === 'rest' ? { ...usual, place: 'desk' } : usual;
+        const isSeated = wanted.place !== 'desk' || hasDesk(agent.id, isChief);
         const feeling = isSeated ? wanted : withoutDesk(wanted);
         const known = members.get(agent.id);
         if (!known) enter(agent, feeling, isFirst);
@@ -196,7 +206,8 @@ export function createCrew(scene: Group, palette: Palette, isCalm: boolean) {
         const one = id ? members.get(id) : null;
         if (!one) return null;
         const isThere = one.place === 'desk' && !one.walk;
-        return { name: one.name, kind: isThere ? one.feeling.kind : null };
+        const { kind } = one.feeling;
+        return { name: one.name, kind: isThere && kind !== 'rest' ? kind : null };
       }),
 
     tick: (passed: number, noticed: string | null, view: Quaternion): void => {
@@ -204,7 +215,9 @@ export function createCrew(scene: Group, palette: Palette, isCalm: boolean) {
       for (const one of [...members.values()]) {
         const { wish, place } = one;
         const isUrgent = wish.place === 'front';
-        if (!one.isLeaving && wish.place !== place && (isUrgent || time - wish.since > PATIENCE)) {
+        const isNewDesk = place === 'desk' && !one.walk && desks[one.slot] !== one.id;
+        const isDue = wish.place !== place && (isUrgent || time - wish.since > PATIENCE);
+        if (!one.isLeaving && (isDue || (isNewDesk && wish.place === 'desk'))) {
           send(one, wish.place);
         }
         const speed = move(one, passed);

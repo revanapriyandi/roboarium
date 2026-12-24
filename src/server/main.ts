@@ -8,17 +8,20 @@ import { installScript, writeOwnSettings } from './control/connect.ts';
 import { Desk } from './control/desk.ts';
 import { readKey, writeLink } from './control/home.ts';
 import { Runner } from './control/runner.ts';
-import { startDemo } from './demo/demo.ts';
+import { DEMO_PASS, startDemo } from './demo/demo.ts';
 import { Live } from './http/live.ts';
 import { serveRelay } from './relay/serve.ts';
 import { connect, findLocal } from './share/command.ts';
 import { readIdentity, relayFrom } from './share/identity.ts';
+import { createPass } from './share/pass.ts';
 import type { Local } from './share/sharing.ts';
 import { type Pages, pagesFrom, serve } from './http/serve.ts';
+import { membersFrom } from './members/settings.ts';
 import { openInBrowser } from './open.ts';
 import { RoomService } from './room/room.ts';
 import { createReported } from './sources/reported.ts';
 import { createSources } from './sources/index.ts';
+import { createForecast } from './weather/bmkg.ts';
 
 const HELP = `Roboarium shows your coding agents at work, and lets you steer them.
 
@@ -29,6 +32,8 @@ const HELP = `Roboarium shows your coding agents at work, and lets you steer the
 
   roboarium connect --relay https://example.org
                          watch this computer from anywhere, with a link
+  roboarium connect --relay https://example.org --pair …
+                         bring this computer into the building of your account
   roboarium connect --new-link
                          the same, but everybody is out and the old link stops working
   roboarium relay --port 8080 --host 127.0.0.1 [--behind-proxy]
@@ -44,6 +49,7 @@ const { values, positionals } = parseArgs({
     open: { type: 'boolean', default: true },
     relay: { type: 'string', default: process.env.ROBOARIUM_RELAY },
     'new-link': { type: 'boolean', default: false },
+    pair: { type: 'string' },
     host: { type: 'string', default: '127.0.0.1' },
     'behind-proxy': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
@@ -62,7 +68,8 @@ async function devPages(root: string): Promise<Pages> {
   const { createServer } = await import('vite');
   const vite = await createServer({
     configFile: join(root, 'vite.config.ts'),
-    server: { middlewareMode: true, hmr: { port: 24117 } },
+    // A port of its own, so that the demo can run beside the real room.
+    server: { middlewareMode: true, hmr: { port: Number(values.port) + 20_000 } },
   });
   return (request, response) => vite.middlewares(request, response);
 }
@@ -74,7 +81,8 @@ async function startLocal(root: string, isQuiet: boolean): Promise<Local> {
   const desk = demo?.desk ?? new Desk(new Runner(writeOwnSettings()));
   const reported = createReported();
   const sources = demo?.sources ?? createSources(desk);
-  const room = new RoomService([...sources, reported], desk);
+  const pass = demo ? () => DEMO_PASS : createPass();
+  const room = new RoomService([...sources, reported], desk, pass, createForecast());
   const live = new Live(room, values.demo);
   const pages = values.dev ? await devPages(root) : pagesFrom(join(root, 'dist', 'web'));
   const [, port] = await serve({ room, desk, live, reported }, key, pages, Number(values.port));
@@ -91,15 +99,17 @@ async function startLocal(root: string, isQuiet: boolean): Promise<Local> {
 async function startRelay(root: string): Promise<void> {
   const { host, port, 'behind-proxy': isBehindProxy } = values;
   const web = join(root, 'dist', 'web');
-  await serveRelay({ host, port: Number(port), web, isBehindProxy });
-  console.log(`\n  The relay listens on http://${host}:${port}\n`);
+  const members = await membersFrom(process.env);
+  await serveRelay({ host, port: Number(port), web, isBehindProxy, members });
+  const doors = members ? 'People sign in here.' : 'Nobody has to sign in.';
+  console.log(`\n  The relay listens on http://${host}:${port}. ${doors}\n`);
 }
 
 async function startSharing(root: string): Promise<void> {
   const relay = relayFrom(values.relay);
   const running = values.demo ? null : await findLocal();
   const local = running ?? (await startLocal(root, true));
-  await connect(local, relay, readIdentity(values['new-link']));
+  await connect(local, relay, readIdentity(values['new-link']), values.pair);
   process.exit();
 }
 

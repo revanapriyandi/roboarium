@@ -33,6 +33,6 @@ export function cityOf({ isDark }: Climate): Group {
   const roofs = BUILDINGS.flatMap((one) => roofOf(one, random));
   root.add(new Mesh(mergeGeometries(roofs), matte(isDark ? '#28333b' : '#8d979b', 0.95)));
   root.position.y = LEVEL;
-  for (const mesh of root.children) [mesh.castShadow, mesh.receiveShadow] = [true, true];
+  for (const mesh of root.children) mesh.receiveShadow = true;
   return root;
 }

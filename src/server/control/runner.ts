@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
 import type { Tool } from '../../shared/types.ts';
-import { environmentFor } from '../accounts/accounts.ts';
+import { environmentFor } from '../accounts/keepers.ts';
 import { AgentLog } from '../log/agent-log.ts';
 import { parse } from '../log/tail.ts';
 import type { Found } from '../sources/source.ts';
@@ -18,7 +18,7 @@ export interface Task {
   mode: Mode;
   /** The session to go on with. `isCopy` leaves the original as it is. */
   resume?: { id: string; isCopy: boolean; wasOtherAccount?: boolean };
-  /** The settings folder of the account of Claude Code. */
+  /** The folder of the account. Left out for the usual one. */
   account?: string;
 }
 
@@ -37,12 +37,8 @@ const CODEX_MODES: Record<Mode, string> = { look: 'read-only', edit: 'workspace-
 
 export class Runner {
   private readonly runs = new Map<string, Run>();
-  private readonly programs: Partial<Record<Tool, string>> = {};
+  readonly programs: Partial<Record<Tool, string>> = {};
   private readonly settingsFile: string;
-
-  get claude(): string | null {
-    return this.programs.claude ?? null;
-  }
 
   constructor(settingsFile: string) {
     this.settingsFile = settingsFile;
@@ -98,7 +94,7 @@ export class Runner {
     const args = task.tool === 'codex' ? this.codexArgs(task) : this.claudeArgs(task, id);
     const log = new AgentLog(task.cwd);
     log.wake(Date.now(), task.text);
-    const env = task.account ? environmentFor(task.account) : process.env;
+    const env = task.account ? environmentFor(task.tool, task.account) : process.env;
     const child = start(program, args, { cwd: task.cwd, env, task: task.text });
     const name = task.text.split('\n')[0]!.slice(0, 60);
     const run: Run = { id, tool: task.tool, child, log, name, isRunning: true, wasStopped: false };

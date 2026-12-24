@@ -1,6 +1,5 @@
 button,
 input,
-select,
 textarea {
   color: inherit;
   font: inherit;
@@ -61,6 +60,15 @@ button:disabled {
   background: transparent;
 }
 
+.icon-button.with-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 11px;
+  font-weight: 600;
+}
+
 .icon-button:hover {
   background: var(--sunk);
 }
@@ -71,7 +79,6 @@ button:disabled {
 }
 
 input,
-select,
 textarea {
   width: 100%;
   min-height: 40px;

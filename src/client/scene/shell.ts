@@ -1,83 +1,121 @@
-// From far away a workshop is an office building. It sinks into the ground for whoever comes near.
-import { Group, Mesh } from 'three';
+// The outside of a building. It ends where the floor begins that you look at, so that floor lies
+// open. From far away, and from the street, the building is whole.
+import { Group, Mesh, Plane, Vector3 } from 'three';
 
 import { bake } from './bake.ts';
 import { clean } from './clean.ts';
-import { FACADES, facadeOf, FLOOR, towerOf } from './facade.ts';
-import { box, ease, group, lit, matte } from './kit.ts';
-import { numberOf } from './looks.ts';
+import { FACADES, facadeOf, towerOf } from './facade.ts';
+import { GATE, middleOf, STOREY, wideOf } from './house.ts';
+import { box, group, lit, matte } from './kit.ts';
 import type { Palette } from './palette.ts';
 import { LEVEL } from './world/lots.ts';
 
-const [WIDE, DEEP] = [20.9, 14.9];
+const DEEP = 14.9;
 const FRONT = DEEP / 2;
-const DOOR = 1.7; // where the steps are
-/** Open again a little sooner than closed, so that it never flutters at the border. */
-const OPEN = 1.45;
-const CLOSED = 1.6;
-const FEWEST = 3;
-const MOST = 7;
-
-/** The more agents, the higher the building. */
-const floorsFor = (agents: number): number => Math.min(FEWEST + Math.ceil(agents / 2), MOST);
+/** Of the plate that closes the building, wherever it ends. */
+const PLATE = 0.5;
 
 export function createShell({ wood, isDark }: Palette) {
   const root = new Group();
-  root.visible = false;
-  root.position.y = LEVEL;
-  let built = '';
-  let high = FEWEST * FLOOR;
+  /** The facade ends at the first one, and goes on above the second one. */
+  const edge = new Plane(new Vector3(0, -1, 0), 0);
+  const above = new Plane(new Vector3(0, 1, 0), 0);
   let facade = facadeOf(0, isDark);
-  let isClosed = false;
-  let share = 0;
+  let built = '';
+  let top = 0;
+  let plate = new Group();
+  let roof = new Group();
+  let portal = new Group();
+  let ceiling = new Group();
 
-  const build = (style: number, floors: number): void => {
+  const build = (style: number, levels: number, hasWing: boolean): void => {
     clean(root);
     root.clear();
-    high = floors * FLOOR;
     facade = facadeOf(style, isDark);
+    Object.assign(facade, {
+      clippingPlanes: [edge, above],
+      clipIntersection: true,
+      clipShadows: true,
+    });
+    top = levels * STOREY;
+    const [wide, middle] = [wideOf(hasWing), middleOf(hasWing)];
     const [stone, dark] = [matte(isDark ? '#3b474e' : '#a9b1b1', 0.9), matte('#26323a', 0.4)];
-    const lobby = lit(isDark ? '#ffd9a0' : '#dcebef', isDark ? 1.1 : 0.15);
-    const tower = new Mesh(towerOf(WIDE, high, DEEP), facade);
-    [tower.castShadow, tower.receiveShadow] = [true, true];
-    root.add(
-      tower,
-      bake(
-        group(
-          box([WIDE + 0.5, 0.5, DEEP + 0.5], stone, [0, high + 0.25, 0]),
-          box([5, 1.8, 3.6], stone, [-5, high + 1.3, -2.5]),
-          box([2.4, 1.1, 2.4], dark, [4.6, high + 1, -3]),
-          box([2.4, 1.1, 2.4], dark, [7.6, high + 1, -3]),
-          // A wide lobby with a canopy tells where the front is.
-          box([8.6, 3, 0.3], lobby, [DOOR, 1.7, FRONT], 0.04),
-          ...[-3.2, -1.1, 1.1, 3.2].map((x) =>
-            box([0.16, 3, 0.4], dark, [DOOR + x, 1.7, FRONT], 0.02),
-          ),
-          box([9.6, 0.28, 2.4], matte(wood, 0.7), [DOOR, 3.35, FRONT + 1]),
+    const hall = lit(isDark ? '#ffd9a0' : '#dcebef', isDark ? 1.1 : 0.15);
+    const walls = new Mesh(towerOf(wide, top, DEEP, STOREY), facade);
+    walls.position.x = middle;
+    [walls.castShadow, walls.receiveShadow] = [true, true];
+    const slab = [wide + 0.5, PLATE, DEEP + 0.5] as const;
+    plate = group(box([...slab], stone, [middle, -PLATE / 2 - 0.02, 0]));
+    // Above the open floor, for somebody who stands in it.
+    const lamp = lit('#fff1d6', 1.3);
+    const lamps = Array.from({ length: hasWing ? 21 : 15 }, (_, i) =>
+      box([2.4, 0.04, 0.24], lamp, [
+        -8 + Math.floor(i / 3) * 4,
+        -PLATE - 0.03,
+        (i % 3) * 4.6 - 4.6,
+      ]),
+    );
+    const cover = matte(isDark ? '#46555f' : '#eef0ec', 0.95);
+    ceiling = bake(
+      group(box([wide - 0.1, PLATE, DEEP - 0.1], cover, [middle, -PLATE / 2, 0]), ...lamps),
+    );
+    roof = bake(
+      group(
+        box([wide + 0.5, 0.45, 0.3], stone, [middle, 0.2, FRONT + 0.1]),
+        box([wide + 0.5, 0.45, 0.3], stone, [middle, 0.2, -FRONT - 0.1]),
+        ...[-1, 1].map((side) =>
+          box([0.3, 0.45, DEEP], stone, [middle + (side * (wide + 0.2)) / 2, 0.2, 0]),
         ),
+        box([5, 1.8, 3.6], stone, [-5, 0.9, -2.5]),
+        box([2.4, 1.1, 2.4], dark, [4.6, 0.55, -3]),
+        box([2.4, 1.1, 2.4], dark, [7.6, 0.55, -3]),
       ),
     );
+    roof.position.y = top;
+    // A wide lobby with a canopy tells where the front is.
+    portal = bake(
+      group(
+        box([8.6, 3, 0.3], hall, [GATE.x, 1.5, FRONT], 0.04),
+        ...[-4.2, -2.7, 2.7, 4.2].map((x) =>
+          box([0.16, 3, 0.4], dark, [GATE.x + x, 1.5, FRONT], 0.02),
+        ),
+        box([9.6, 0.28, 2.4], matte(wood, 0.7), [GATE.x, 3.35, FRONT + 1]),
+      ),
+    );
+    const ground = box([wide + 0.5, 0.3, DEEP + 0.5], stone, [middle, LEVEL + 0.06, 0], 0.03);
+    // One slope for everybody, with or without wheels.
+    const ramp = box([2.7, 0.1, 3.95], stone, [GATE.x, -0.17, 9.6], 0.03);
+    ramp.rotation.x = Math.atan2(-LEVEL, 3.9);
+    root.add(walls, plate, roof, portal, ceiling, ground, ramp);
   };
 
   return {
     root,
-    /** From 0 for open to 1 for closed. */
-    share: (): number => share,
-    height: (): number => high,
-    /** Light in the windows tells that somebody is at work. */
-    show: (name: string, agents: number, isBusy: boolean): void => {
-      const [style, floors] = [(numberOf(name) >>> 21) % FACADES.length, floorsFor(agents)];
-      if (built !== `${style}/${floors}`) build(style, floors);
-      built = `${style}/${floors}`;
+    height: (): number => top,
+    /** `look` chooses the kind of facade. Light in the windows tells that somebody is at work. */
+    show: (look: number, levels: number, hasWing: boolean, isBusy: boolean): void => {
+      const style = look % FACADES.length;
+      const key = `${style}/${levels}/${hasWing}`;
+      if (built !== key) build(style, levels, hasWing);
+      built = key;
       facade.emissiveIntensity = isBusy ? (isDark ? 1.5 : 0.2) : 0.03;
     },
-    /** `reach` is the distance from which a whole open workshop fills the window. */
-    tick: (passed: number, distance: number, reach: number): void => {
-      isClosed = distance > reach * (isClosed ? OPEN : CLOSED);
-      share += ((isClosed ? 1 : 0) - share) * ease(5, passed);
-      if (Math.abs((isClosed ? 1 : 0) - share) < 0.004) share = isClosed ? 1 : 0;
-      root.visible = share > 0;
-      root.scale.y = Math.max(share, 0.001);
+    /** Nothing above this height is drawn. */
+    cutAt: (height: number): void => {
+      [edge.constant, above.constant] = [height - 0.05, -1e6];
+      plate.position.y = height;
+      [plate.visible, ceiling.visible] = [true, false];
+      roof.visible = height >= top;
+      portal.visible = height > 3.6;
+    },
+    /** The whole building, but one floor of it has real walls and a ceiling instead. */
+    openAt: (level: number): void => {
+      const [from, to] = [level * STOREY, (level + 1) * STOREY];
+      [edge.constant, above.constant] = [from - 0.02, -to + 0.02];
+      ceiling.position.y = to;
+      [ceiling.visible, roof.visible, plate.visible] = [true, true, true];
+      plate.position.y = top;
+      portal.visible = level > 0;
     },
   };
 }

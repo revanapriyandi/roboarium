@@ -23,7 +23,8 @@ npm run check   # formatting, lint, types and tests: the same as in CI
 ## Common contributions
 
 - **Another tool:** write a reader in `src/server/sources` and add it to `index.ts` there. `copilot.ts` is a short example.
-- **Another language:** copy `src/client/i18n/en.ts`, translate it, and name it in `language.tsx`. A test checks that all placeholders are there.
+- **Several accounts for another tool:** add its folder and commands to `src/server/accounts/keepers.ts`.
+- **Another language:** copy `src/client/i18n/en.ts`, translate it together with `roles.ts` and `notice.ts`, and name it in `language.tsx`. A test checks that all placeholders are there.
 - **A bug in a reader:** add the line of the transcript that was misread as a test. Remove private content first.
 
 ## Rules of the code
@@ -31,4 +32,5 @@ npm run check   # formatting, lint, types and tests: the same as in CI
 - One file, one job. The linter stops at 250 lines.
 - Code, comments and commits are in English. Commits follow [Conventional Commits](https://www.conventionalcommits.org).
 - No new runtime dependency without a discussion first. The published package has none.
+- Whoever changes what is stored, sent or shown to others changes `src/client/i18n/notice.ts` in the same pull request.
 - Text in the interface goes through `i18n`, never straight into a component.

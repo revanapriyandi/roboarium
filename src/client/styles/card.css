@@ -1,0 +1,159 @@
+/* The access card: a picture of the building, on a card that one could hold. */
+.card-hand {
+  --x: 0;
+  --y: 0;
+
+  perspective: 900px;
+  touch-action: pan-y;
+}
+
+.card {
+  --base: #1c5548;
+  --deep: #0f352d;
+  --wall: #2c7363;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 38%;
+  grid-template-rows: auto 1fr;
+  column-gap: 18px;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1.586;
+  padding: 5.5% 6% 0;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--base), var(--deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    calc(var(--x) * -26px) calc(14px - var(--y) * 20px) 34px rgb(0 0 0 / 38%);
+  color: #f3f8f5;
+  transform: rotateX(calc(var(--y) * -13deg)) rotateY(calc(var(--x) * 16deg));
+  transition: transform 0.25s ease-out;
+  animation: dealt 0.75s var(--spring) backwards;
+}
+
+/* Guests have a card of another colour, so that a guard sees it from far away. */
+.card[data-guest] {
+  --base: #2a4c80;
+  --deep: #162a4d;
+  --wall: #3f669f;
+}
+
+@keyframes dealt {
+  from {
+    opacity: 0;
+    transform: translateY(46px) rotateX(-38deg) rotateZ(-5deg);
+  }
+}
+
+/* The foil only shines where the light falls, and moves with the hand. */
+.card::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    46% 74% at calc(50% + var(--x) * 90%) calc(42% + var(--y) * 90%),
+    rgb(255 255 255 / 22%),
+    transparent
+  );
+  content: '';
+  pointer-events: none;
+}
+
+.card-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.card-house {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-self: end;
+  width: 100%;
+  max-height: 100%;
+}
+
+.card-helmet {
+  fill: #ffc21a;
+}
+
+.card-wall {
+  fill: var(--wall);
+}
+
+.card-window {
+  fill: rgb(0 0 0 / 34%);
+}
+
+.card-window[data-state='working'],
+.card-window[data-state='watching'] {
+  fill: #ffe09a;
+}
+
+/* Somebody waits for an answer behind this one. */
+.card-window[data-state='asking'] {
+  fill: #ffc21a;
+  animation: waiting 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes waiting {
+  to {
+    fill: #fff4d2;
+  }
+}
+
+.card-door {
+  fill: #ffe09a;
+}
+
+.card-about {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  min-width: 0;
+  padding-bottom: 13%;
+}
+
+.card-chip {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 37px;
+  margin-bottom: 11px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #f8dc8f, #d3a53a);
+  color: #5a430c;
+  rotate: 0deg;
+}
+
+.card-about strong {
+  /* A name that somebody chose can be longer than a number. */
+  font-size: clamp(1.1rem, 5vw, 1.6rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.card-about span:not(.card-chip) {
+  margin-top: 5px;
+  font-weight: 600;
+}
+
+.card-about small {
+  color: rgb(243 248 245 / 78%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none;
+    animation: none;
+  }
+
+  .card-window {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Fog, Group, type Scene, type Vector3 } from 'three';
 
 import { createCars } from './cars.ts';
 import { cityOf } from './city.ts';
+import type { Forecast } from '../../../shared/types.ts';
 import type { Level } from '../quality.ts';
 import { climateOf } from './climate.ts';
 import { groundOf } from './ground.ts';
@@ -12,9 +13,10 @@ import { streetsOf } from './streets.ts';
 import { createSun } from './sun.ts';
 import type { Place } from './traffic.ts';
 import { grovesOf, treesOf } from './trees.ts';
+import { weatherAt } from './weather.ts';
 import { wildlifeOf } from './wildlife.ts';
 
-const MINUTE = 60_000;
+const MOMENT = 3000; // milliseconds from one look at the clock to the next
 
 export interface Now {
   /** Both stand still for visitors who want less motion. */
@@ -41,23 +43,37 @@ export function createWorld(scene: Scene, isDark: boolean) {
   const fog = new Fog(climate.horizon, 90, 330);
   scene.fog = fog;
 
-  let minute = -1;
+  let moment = -1;
+  let forecast: Forecast | undefined;
+  let weather = weatherAt(Date.now());
   const lookAtClock = (): void => {
     const now = Date.now();
-    if (Math.floor(now / MINUTE) === minute) return;
-    minute = Math.floor(now / MINUTE);
+    if (Math.floor(now / MOMENT) === moment) return;
+    // Never at once, also when the first forecast arrives.
+    const next = weatherAt(now, forecast);
+    const share = moment < 0 ? 1 : 0.25;
+    weather = {
+      clouds: weather.clouds + (next.clouds - weather.clouds) * share,
+      rain: weather.rain + (next.rain - weather.rain) * share,
+    };
+    moment = Math.floor(now / MOMENT);
     const light = lightAt(hourFor(isDark, new Date(now)));
-    sun.shine(light);
-    fog.color.copy(sky.shine(light));
+    sun.shine(light, weather);
+    fog.color.copy(sky.shine(light, weather));
+    // Rain takes the view into the distance.
+    fog.far = 330 - weather.rain * 110;
   };
 
   return {
     root,
-    /** Trees make room where a project has its workshop. */
+    /** Trees make room where a building stands. */
     show: (isTaken: (lot: number) => boolean): void => {
       groves.forEach((grove, lot) => {
         grove.visible = !isTaken(lot);
       });
+    },
+    setForecast: (next: Forecast | undefined): void => {
+      forecast = next;
     },
     /** What a slow device can do without. */
     enrich: ({ shadowSize, hasExtras }: Level): void => {
@@ -67,11 +83,14 @@ export function createWorld(scene: Scene, isDark: boolean) {
     },
     tick: ({ time, passed, eye, subject, walker }: Now): void => {
       lookAtClock();
-      sky.tick(time, eye);
+      // The clouds are where they are for everybody, and stand still for those who want that.
+      sky.tick(passed ? Date.now() / 1000 : 0, eye);
       sun.tick(subject);
       cars.tick(passed, walker);
       if (wildlife.root.visible) wildlife.tick(time);
     },
+    /** From 0 to 1, for everybody at the same time. */
+    rain: (): number => weather.rain,
     carBoxes: cars.boxes,
   };
 }

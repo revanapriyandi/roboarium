@@ -26,6 +26,8 @@ const look = (pattern: string): Move => ({ tool: 'Grep', input: { pattern }, tak
 export interface Part {
   id: string;
   name: string;
+  /** Set up by its user, and not one of the usual helpers. */
+  role?: string;
   brief: string;
   todos: string[];
   moves: Move[];
@@ -68,6 +70,7 @@ export const HELPERS: Part[] = [
   {
     id: 'a3test',
     name: 'checkout-tests',
+    role: 'test-lead',
     brief: 'Cover the whole checkout with browser tests.',
     todos: ['Happy path', 'Reload keeps the cart', 'Declined card'],
     moves: [

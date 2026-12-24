@@ -19,13 +19,23 @@ export const LEVELS: Level[] = [
   { sharpness: 0.65, shadowSize: 0, shadowEvery: 1, hasExtras: false },
 ];
 
+/** What the settings offer. `auto` finds the best level by itself. */
+export const GRAPHICS = ['auto', 'low', 'medium', 'high'] as const;
+export type Graphics = (typeof GRAPHICS)[number];
+const CHOSEN: Record<Exclude<Graphics, 'auto'>, number> = { low: 4, medium: 2, high: 0 };
+const LAST = LEVELS.length - 1;
+
 const FULL = 1000 / 60; // milliseconds for one picture
 const PAUSE = 250; // longer than this, the tab was hidden
 const SAMPLE = 40; // pictures
 const LATE = 1.25;
 const VERY_LATE = 2.2;
-const SETTLE = 1200; // milliseconds in which a change may stutter
-const PATIENCE = { first: 30_000, longest: 1_800_000, trial: 12_000 };
+/** More than half of the pictures are late. Below that, something else keeps the computer busy. */
+const MOSTLY = 1.4;
+/** Milliseconds in which a change may stutter, and the first pictures of a new world. */
+const SETTLE = { change: 1200, start: 6000 };
+/** Half as many pictures is what everybody sees at once, so the first try to get out of it is soon. */
+const PATIENCE = { half: 4000, first: 30_000, longest: 300_000, trial: 12_000 };
 
 /** At least one pixel for every point of the page. Less than that is what looks blurred. */
 export function sharpnessOf(level: Level, screen: number): number {
@@ -46,6 +56,9 @@ export function createQuality(start = learnt) {
   let [before, shownAt, quietUntil] = [0, 0, 0];
   let [slowRuns, steadySince, improvedAt] = [0, 0, -Infinity];
   let patience = PATIENCE.first;
+  /** Where it was before it became slow, and until when it is left alone. */
+  let [fellFrom, heldUntil]: [number | null, number] = [null, 0];
+  let chosen: number | null = null;
   let [beats, shown]: [number[], number[]] = [[], []];
 
   /** Fast screens show every second or third beat, so that all pictures stay equally long. */
@@ -58,13 +71,13 @@ export function createQuality(start = learnt) {
   const change = (to: number, now: number): void => {
     step = Math.min(Math.max(to, 0), LEVELS.length);
     learnt = step;
-    [slowRuns, steadySince, quietUntil] = [0, now, now + SETTLE];
+    [slowRuns, steadySince, quietUntil] = [0, now, now + SETTLE.change];
   };
 
   const judge = (now: number): void => {
-    const lateness = share(shown, 0.8) / target();
+    const [lateness, typical] = [share(shown, 0.8) / target(), share(shown, 0.5) / target()];
     shown = [];
-    if (now < quietUntil) return;
+    if (now < quietUntil || now < heldUntil || chosen !== null) return;
     if (lateness > LATE) {
       steadySince = now;
       slowRuns += 1;
@@ -72,23 +85,41 @@ export function createQuality(start = learnt) {
       // It was better before: wait longer until the next try.
       const isFailedTrial = now - improvedAt < PATIENCE.trial;
       if (isFailedTrial) patience = Math.min(patience * 4, PATIENCE.longest);
-      change(step + (lateness > VERY_LATE ? 2 : 1), now);
+      if (step === LAST && typical < MOSTLY) {
+        // Simple pictures are late as well, but most are not. So it is not the pictures.
+        heldUntil = now + patience;
+        change(fellFrom ?? 0, now);
+        fellFrom = null;
+        return;
+      }
+      fellFrom ??= step;
+      change(
+        step === LAST ? LEVELS.length : Math.min(step + (lateness > VERY_LATE ? 2 : 1), LAST),
+        now,
+      );
       return;
     }
-    slowRuns = 0;
-    if (step === 0 || now - steadySince < patience) return;
+    [slowRuns, fellFrom] = [0, null];
+    const isHalf = step === LEVELS.length && patience === PATIENCE.first;
+    if (step === 0 || now - steadySince < (isHalf ? PATIENCE.half : patience)) return;
     improvedAt = now;
     change(step - 1, now);
   };
 
   return {
-    level: (): Level => LEVELS[Math.min(step, LEVELS.length - 1)]!,
+    level: (): Level => LEVELS[chosen ?? Math.min(step, LAST)]!,
+    /** What somebody chose stays as it is, however slow it may be. */
+    choose: (graphics: Graphics): void => {
+      const next = graphics === 'auto' ? null : CHOSEN[graphics];
+      if (next !== chosen) [step, chosen] = [0, next];
+    },
     /** Called with every beat of the screen. Tells whether to draw a picture this time. */
     isDue: (now: number): boolean => {
       const beat = now - before;
       before = now;
       if (beat <= 0 || beat > PAUSE) {
-        [shown, shownAt, slowRuns, quietUntil] = [[], now, 0, now + SETTLE];
+        const settle = shownAt ? SETTLE.change : SETTLE.start;
+        [shown, shownAt, slowRuns, quietUntil] = [[], now, 0, now + settle];
         steadySince = now;
         return true;
       }

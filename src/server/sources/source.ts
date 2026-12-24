@@ -8,6 +8,8 @@ export interface Found {
   parentId?: string;
   tool: Tool;
   name: string;
+  /** What its user set it up for. Left out for the usual helpers of a tool. */
+  role?: string;
   state: State;
   log: AgentLog;
   /** Another window still has this session open. */

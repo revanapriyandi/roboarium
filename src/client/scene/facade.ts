@@ -5,7 +5,7 @@ import {
   type BufferGeometry,
   CanvasTexture,
   Color,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   RepeatWrapping,
   SRGBColorSpace,
 } from 'three';
@@ -48,7 +48,7 @@ function textureOf(canvas: HTMLCanvasElement): CanvasTexture {
 }
 
 /** `emissiveIntensity` is the light in the windows. */
-export function facadeOf(style: number, isDark: boolean): MeshStandardMaterial {
+export function facadeOf(style: number, isDark: boolean): MeshLambertMaterial {
   const { wall, glass, side, above, below } = FACADES[style % FACADES.length]!;
   const [[front, pen], [light, lamp]] = [paper(), paper()];
   const random = dice(31 + style * 17);
@@ -71,17 +71,16 @@ export function facadeOf(style: number, isDark: boolean): MeshStandardMaterial {
     lamp.fillStyle = shade('#ffd596', 0.55 + random() * 0.45);
     lamp.fillRect(left, top, wide, high);
   }
-  return new MeshStandardMaterial({
+  return new MeshLambertMaterial({
     map: textureOf(front),
     emissiveMap: textureOf(light),
     emissive: '#ffffff',
     emissiveIntensity: isDark ? 0.9 : 0,
-    roughness: 0.6,
   });
 }
 
 /** The four sides stand on the ground, and windows keep their size on every building. */
-export function towerOf(wide: number, high: number, deep: number): BufferGeometry {
+export function towerOf(wide: number, high: number, deep: number, storey = FLOOR): BufferGeometry {
   const shape = new BoxGeometry(wide, high, deep).translate(0, high / 2, 0);
   const uv = shape.attributes.uv as BufferAttribute;
   // Right, left, top, bottom, front and back, with four corners each.
@@ -90,7 +89,7 @@ export function towerOf(wide: number, high: number, deep: number): BufferGeometr
     const isLid = face === 2 || face === 3;
     const long = Math.max(Math.round((face < 2 ? deep : wide) / BAY), 1) / CELLS;
     // All corners of a lid lie on the same bit of wall.
-    uv.setXY(i, isLid ? 0 : uv.getX(i) * long, isLid ? 0 : (uv.getY(i) * high) / FLOOR / CELLS);
+    uv.setXY(i, isLid ? 0 : uv.getX(i) * long, isLid ? 0 : (uv.getY(i) * high) / storey / CELLS);
   }
   return shape;
 }

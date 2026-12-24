@@ -1,10 +1,11 @@
 // Everything the page sends to the server.
+import type { NewProject } from '../../shared/team.ts';
 import type { AgentDetail, Tool } from '../../shared/types.ts';
 import { askDetail, isRelay } from './watch.ts';
 
 export type Mode = 'look' | 'edit';
 
-async function answerOf<T>(response: Response): Promise<T> {
+export async function answerOf<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => ({}))) as T & { message?: string };
   if (!response.ok) throw new Error(body.message ?? `HTTP ${response.status}`);
   return body;
@@ -33,7 +34,10 @@ export const api = {
     post(`${agentPath(id)}/permit`, { permitId, answer }),
   start: (task: { tool: Tool; cwd: string; account?: string; text: string; mode: Mode }) =>
     post('/api/tasks', task),
+  newProject: (project: NewProject & { tool: Tool; account?: string }) =>
+    post('/api/projects', project),
   connect: (on: boolean) => post<{ isConnected: boolean }>('/api/connect', { on }),
-  addAccount: (name: string) => post('/api/accounts', { name }),
+  addAccount: (tool: Tool, name: string) => post('/api/accounts', { tool, name }),
+  removeGuest: (key: string) => post('/api/guests/remove', { key }),
   signIn: (id: string) => post('/api/accounts', { id }),
 };

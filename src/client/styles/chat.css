@@ -1,0 +1,246 @@
+/* Only the words have a ground, and the city shows through it. Between them it can be clicked. */
+.chat {
+  position: fixed;
+  bottom: calc(var(--edge) + 82px);
+  left: var(--edge);
+  display: grid;
+  gap: 8px;
+  width: min(21rem, calc(100vw - 6rem));
+  pointer-events: none;
+}
+
+.chat > * > * {
+  pointer-events: auto;
+}
+
+/* Beside the lift, and never on it. */
+.chat[data-open] {
+  left: calc(var(--edge) + 72px);
+}
+
+.chat .chat-open {
+  pointer-events: auto;
+}
+
+.chat ul {
+  display: grid;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: min(15rem, 34vh);
+}
+
+.chat[data-open] ul {
+  padding-top: 14px;
+  mask: linear-gradient(transparent, #000 14px);
+}
+
+.chat ul:empty {
+  display: none;
+}
+
+.chat li {
+  justify-self: start;
+  max-width: 94%;
+  padding: 7px 12px 9px;
+  border-radius: 5px 15px 15px;
+  background: var(--glass);
+  font-size: 0.94rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: from-left 0.4s var(--spring) backwards;
+}
+
+/* Your own on the other side, and also in another shape, for those who see no colours. */
+.chat li[data-mine] {
+  justify-self: end;
+  border-radius: 15px 5px 15px 15px;
+  background: rgb(18 74 62 / 78%);
+}
+
+.chat .chat-empty {
+  color: var(--glass-soft);
+}
+
+.chat-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.chat-who strong {
+  color: var(--action);
+}
+
+.chat-who time {
+  color: var(--glass-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-who button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--glass-soft);
+}
+
+.chat-who button:hover {
+  background: rgb(255 255 255 / 12%);
+  color: var(--ink);
+}
+
+.chat form {
+  display: grid;
+  gap: 6px;
+}
+
+.chat form > div {
+  display: flex;
+  gap: 5px;
+}
+
+.chat label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: max-content;
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: var(--glass);
+  color: var(--glass-soft);
+  font-size: 0.82rem;
+}
+
+.chat input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-color: rgb(255 255 255 / 45%);
+  background: var(--glass);
+  font-size: 1rem;
+}
+
+.chat .icon-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: var(--glass);
+}
+
+.chat .is-send {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.chat .is-send[aria-disabled='true'] {
+  background: var(--glass);
+  color: var(--glass-soft);
+}
+
+.chat form p {
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--bad-back);
+  color: #ffd9d9;
+  font-size: 0.88rem;
+}
+
+.chat-open {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--glass);
+  font-weight: 600;
+}
+
+.chat-missed {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--signal);
+  color: var(--on-signal);
+  font-size: 0.8rem;
+}
+
+/* Only for those who listen to the page. */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* In a narrow window it makes room for what one can do right now. */
+@media (width < 1050px) and (pointer: fine) {
+  .chat[data-open] {
+    bottom: calc(var(--edge) + 132px);
+  }
+}
+
+/* The thumbs need the lower corners. Whoever writes does nothing else, so the rest makes room. */
+@media (pointer: coarse) {
+  .chat {
+    bottom: calc(var(--edge) + 212px);
+  }
+
+  .chat[data-open] {
+    left: var(--edge);
+    z-index: 4;
+    width: calc(100vw - 2 * var(--edge));
+  }
+
+  .hud:has(.chat[data-open]) :is(.turn-hint, .talk-prompt, .emotes) {
+    display: none;
+  }
+
+  .emotes {
+    bottom: calc(var(--edge) + 172px);
+  }
+}
+
+/* On its side: between the stick and the button to jump, and above the agents. */
+@media (pointer: coarse) and (max-height: 480px) {
+  .chat {
+    bottom: calc(var(--edge) + 70px);
+    left: calc(var(--edge) + 146px);
+  }
+
+  .chat[data-open] {
+    left: calc(var(--edge) + 146px);
+    width: min(26rem, calc(100vw - 20rem));
+  }
+
+  .chat ul {
+    max-height: calc(100dvh - 2 * var(--edge) - 246px);
+  }
+
+  .emotes {
+    right: calc(var(--edge) + 94px);
+    bottom: calc(var(--edge) + 102px);
+    grid-auto-flow: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat li {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .chat li {
+    border: 1px solid;
+  }
+}

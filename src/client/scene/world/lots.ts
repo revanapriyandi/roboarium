@@ -1,4 +1,4 @@
-// The map of the land: nine building lots in a city, one for every project.
+// The map of the land: nine building lots in a city. Yours is the one in the middle.
 export const PITCH = { x: 40, z: 36 };
 /** Streets pass in front of the workshops and beside them. */
 export const STREET = { wide: 5, x: -17.5, z: 15 };
@@ -25,8 +25,10 @@ const GRID: Point[] = [
   [-1, 1],
 ];
 
-// ponytail: nine projects at once; the list below the scene still shows everybody beyond that.
+// ponytail: eight neighbours at most; more of them need a larger map.
 export const LOTS: Point[] = GRID.map(([column, row]) => [column * PITCH.x, row * PITCH.z]);
+/** The lot of your own building. */
+export const HOME: Point = LOTS[0]!;
 export const STREETS = {
   /** Where the streets lie that run from left to right, and those from back to front. */
   across: [-2, -1, 0, 1, 2].map((row) => row * PITCH.z + STREET.z),

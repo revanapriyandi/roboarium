@@ -47,7 +47,7 @@
   gap: 9px;
   min-width: 0;
   min-height: 48px;
-  padding: 4px 14px 4px 10px;
+  padding: 4px 10px;
 }
 
 .brand h1 {
@@ -55,18 +55,53 @@
   letter-spacing: -0.02em;
 }
 
-.brand select {
-  width: auto;
-  max-width: 11rem;
-  min-height: 36px;
-  padding-block: 4px;
+.chip {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--sunk);
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.demo-note {
-  max-width: 17rem;
+.menu {
+  inset: calc(var(--edge) + 54px) var(--edge) auto auto;
+  width: max-content;
+  min-width: 13rem;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+.menu-item:hover {
+  background: var(--sunk);
+}
+
+.menu-item span {
+  flex: 1;
+}
+
+.menu-item .icon {
   color: var(--soft);
-  font-size: 0.8rem;
-  line-height: 1.3;
 }
 
 .tools {
@@ -118,42 +153,41 @@
   pointer-events: none;
 }
 
-@media (width < 720px) {
-  .demo-note {
-    display: none;
-  }
-
-  .brand select {
-    min-width: 0;
-    text-overflow: ellipsis;
-  }
-
-  .brand:has(select) :is(h1, img) {
-    display: none;
-  }
-
-  .brand:has(select) {
-    padding-inline: 6px;
-  }
-
-  .tools .icon-button {
-    width: 34px;
-  }
+.keys {
+  display: grid;
+  gap: 16px;
 }
 
-.roam-hint {
-  position: fixed;
-  bottom: calc(var(--edge) + 72px);
-  left: 50%;
-  width: max-content;
-  max-width: calc(100vw - 2 * var(--edge));
-  padding: 6px 13px;
-  border-radius: var(--small);
-  background: var(--paper);
+.keys h3 {
+  margin-bottom: 4px;
+  color: var(--action);
   font-size: 0.8rem;
-  text-align: center;
-  pointer-events: none;
-  translate: -50%;
+}
+
+.keys dl {
+  margin: 0;
+}
+
+.keys dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.keys dd {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+
+/* The project is what counts. The name is still there for screen readers. */
+.brand:has(.select) h1 {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 
 .talk-prompt {
@@ -173,13 +207,12 @@
   color: var(--on-action);
   font-weight: 600;
   translate: -50%;
+  animation: from-bottom 0.45s var(--spring);
 }
 
 .talk-prompt kbd {
-  padding: 1px 8px;
-  border: 1px solid currentcolor;
-  border-radius: 5px;
-  font: inherit;
+  border-color: currentcolor;
+  background: transparent;
 }
 
 .door-code {

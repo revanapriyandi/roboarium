@@ -1,13 +1,25 @@
 // Puts everything together that the room shows.
-import type { Agent, AgentDetail, Alert, Brick, Project, Reach, Room } from '../../shared/types.ts';
+import type {
+  Agent,
+  AgentDetail,
+  Alert,
+  Brick,
+  Forecast,
+  Project,
+  Reach,
+  Room,
+} from '../../shared/types.ts';
 import type { Desk } from '../control/desk.ts';
 import { baseName, tidy } from '../log/paths.ts';
 import { checklistOf } from '../log/plan.ts';
+import { placesOf } from '../projects/create.ts';
+import type { Pass } from '../share/pass.ts';
 import type { Found, Source } from '../sources/source.ts';
 import { alertsOf } from './alerts.ts';
 
 const BRICKS = 260;
 const STEPS = 60;
+const PLACES = 30_000;
 
 const todosOf = ({ log, name }: Found) =>
   log.todos.length && log.todos.some(({ state }) => state !== 'done')
@@ -58,12 +70,24 @@ function projectsOf(agents: Agent[]): Project[] {
 
 export class RoomService {
   private found: Found[] = [];
+  private places: string[] = [];
+  private placed: string[] = [];
+  private placedAt = 0;
   private readonly sources: Source[];
   private readonly desk: Desk;
+  private readonly pass: () => Pass;
+  private readonly forecast: (now: number) => Forecast | undefined;
 
-  constructor(sources: Source[], desk: Desk) {
+  constructor(
+    sources: Source[],
+    desk: Desk,
+    pass: () => Pass,
+    forecast: (now: number) => Forecast | undefined = () => undefined,
+  ) {
     this.sources = sources;
     this.desk = desk;
+    this.pass = pass;
+    this.forecast = forecast;
   }
 
   find(id: string): Found | undefined {
@@ -84,6 +108,7 @@ export class RoomService {
       account: one.account,
       limit: log.limit,
       name: one.name,
+      role: one.role,
       project: tidy(log.cwd),
       state: permit ? 'asking' : one.state,
       now: log.current,
@@ -101,6 +126,15 @@ export class RoomService {
     };
   }
 
+  /** Asks the disk now and then, and not with every look. */
+  private placesFor(projects: Project[], now: number): string[] {
+    const paths = projects.map(({ path }) => path);
+    if (now - this.placedAt > PLACES || paths.some((path) => !this.placed.includes(path))) {
+      [this.placedAt, this.placed, this.places] = [now, paths, placesOf(paths)];
+    }
+    return this.places;
+  }
+
   look(now: number, isDemo = false): Room {
     const seen = this.sources.flatMap((source) => source.poll(now));
     const started = this.desk.runner.waiting(seen.map(({ id }) => id));
@@ -111,15 +145,19 @@ export class RoomService {
       this.found.map((one, i) => ({ ...one, state: agents[i]!.state })),
       now,
     );
+    const projects = projectsOf(agents);
     return {
       agents,
       alerts,
       bricks: bricksOf(this.found, alerts),
-      projects: projectsOf(agents),
+      projects,
+      places: this.placesFor(projects, now),
       accounts: this.desk.accounts.list(now),
       isConnected: this.desk.isConnected,
       starters: this.desk.runner.starters,
       isDemo,
+      ...this.pass(),
+      forecast: this.forecast(now),
     };
   }
 

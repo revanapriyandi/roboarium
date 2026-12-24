@@ -1,0 +1,309 @@
+/* The interface as in a game: dark at any hour, and everything comes in from its own edge. */
+.hud {
+  --paper: #121a1d;
+  --sunk: #223036;
+  --ink: #eef4f3;
+  --soft: #a5b6b8;
+  --line: #34464c;
+  --action: #7fe0c4;
+  --on-action: #08110f;
+  --bad: #ff8f90;
+  --bad-back: #43201f;
+  --good: #58d693;
+  --lifted: 0 0 0 1px rgb(255 255 255 / 7%), 0 12px 30px rgb(0 0 0 / 34%);
+  /* See-through, and still dark enough for white letters on the brightest day. */
+  --glass: rgb(18 26 29 / 72%);
+  --glass-soft: #dfe8e8;
+  --spring: linear(0, 0.34 7%, 0.86 19%, 1.05 30%, 1.03 44%, 0.995 62%, 1);
+
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+.hud :is(.brand, .tools, .lift, .keys-hint, .alert:not([data-type='question'])) {
+  background: rgb(18 26 29 / 90%);
+}
+
+.brand {
+  animation: from-top 0.7s var(--spring) backwards;
+}
+
+.tools {
+  animation: from-top 0.7s 0.08s var(--spring) backwards;
+}
+
+.alerts {
+  animation: from-left 0.7s 0.2s var(--spring) backwards;
+}
+
+.lift li {
+  animation: from-left 0.6s calc(0.25s + var(--i) * 45ms) var(--spring) backwards;
+}
+
+.crew-frame {
+  animation: from-bottom 0.7s 0.15s var(--spring) backwards;
+}
+
+@keyframes from-top {
+  from {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+
+@keyframes from-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(90px);
+  }
+}
+
+.hud button {
+  transition:
+    transform 0.28s var(--spring),
+    background-color 0.15s;
+}
+
+.hud :is(.icon-button, .crew-member, .new-task, .alert, .lift li button):hover:enabled {
+  transform: scale(1.06);
+}
+
+.hud button:active:enabled {
+  transform: scale(0.94);
+}
+
+.icon-button:hover .icon {
+  animation: nudge 0.45s var(--spring);
+}
+
+@keyframes nudge {
+  40% {
+    transform: rotate(-12deg) scale(1.15);
+  }
+}
+
+/* Somebody waits. The ring goes out like a call. */
+.crew-member[data-state='asking'] .crew-badge,
+.lift [data-state='asking']::after {
+  animation: calling 1.6s ease-out infinite;
+}
+
+@keyframes calling {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 194 26 / 80%);
+  }
+
+  to {
+    box-shadow: 0 0 0 11px rgb(255 194 26 / 0%);
+  }
+}
+
+.level-title {
+  position: fixed;
+  top: 17%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #ffffff;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 65%);
+  pointer-events: none;
+  translate: -50%;
+}
+
+.level-title b {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 2.3rem;
+  text-shadow: none;
+}
+
+.level-title span {
+  max-width: 70vw;
+  overflow: hidden;
+  font-size: clamp(1.5rem, 4vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keys-hint {
+  position: fixed;
+  bottom: calc(var(--edge) + 70px);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--edge));
+  padding: 9px 16px;
+  border-radius: var(--large);
+  font-size: 0.8rem;
+  text-align: center;
+  pointer-events: none;
+  translate: -50%;
+  animation: read-and-gone 9s both;
+}
+
+.keys-hint li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+kbd .icon {
+  display: block;
+}
+
+kbd {
+  min-width: 23px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: var(--sunk);
+  font: 600 0.75rem/1.4 var(--font);
+  text-align: center;
+}
+
+@keyframes read-and-gone {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  5%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* The way through the doors of a lift. */
+.blink {
+  position: fixed;
+  inset: 0;
+  background: #05090a;
+  pointer-events: none;
+  animation: blink 0.55s ease-in-out both;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  45% {
+    opacity: 1;
+  }
+}
+
+.menu {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.94);
+  transform-origin: top right;
+  transition:
+    opacity 0.18s,
+    transform 0.35s var(--spring),
+    display 0.18s allow-discrete,
+    overlay 0.18s allow-discrete;
+}
+
+.menu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+.menu:popover-open .menu-item {
+  animation: item-in 0.35s calc(var(--n, 0) * 35ms) var(--spring) backwards;
+}
+
+.menu-item:nth-child(2) {
+  --n: 1;
+}
+
+.menu-item:nth-child(3) {
+  --n: 2;
+}
+
+.menu-item:nth-child(4) {
+  --n: 3;
+}
+
+.menu-item:nth-child(5) {
+  --n: 4;
+}
+
+.menu-item:nth-child(6) {
+  --n: 5;
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+.hud dialog[open] {
+  animation: dialog-in 0.45s var(--spring);
+}
+
+.hud dialog[open]::backdrop {
+  animation: backdrop-in 0.25s ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.93);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud *,
+  .hud *::before,
+  .hud *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hud .keys-hint {
+    animation-duration: 9s !important;
+  }
+}

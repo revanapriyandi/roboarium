@@ -1,32 +1,18 @@
+/* No slab across the screen: every team floats by itself, and the city stays in sight between them. */
 .crew-bar {
   position: fixed;
   inset: auto var(--edge) max(var(--edge), env(safe-area-inset-bottom));
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 10px;
   pointer-events: none;
 }
 
-.crew-bar > * {
-  pointer-events: auto;
-}
-
-.crew-bar .button {
-  flex: none;
-  min-height: 52px;
-  box-shadow: var(--lifted);
-}
-
 .crew-frame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  border-radius: var(--large);
-  background: var(--paper);
-  box-shadow: var(--lifted);
-}
-
-.crew-frame:has(.crew:empty) {
-  display: none;
+  pointer-events: auto;
 }
 
 @property --fade-start {
@@ -44,10 +30,11 @@
 /* No scrollbar. A soft edge tells that there are more, where the browser can do it. */
 .crew {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 5px;
-  border-radius: inherit;
+  /* Room for the call that goes out from a badge. */
+  padding: 8px 4px;
+  margin-block: -8px;
   scrollbar-width: none;
   mask: linear-gradient(
     90deg,
@@ -80,59 +67,183 @@
   }
 }
 
-.crew-member {
-  position: relative;
+.crew-team,
+.crew-tools {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 7px;
-  height: 42px;
-  padding: 0 10px 0 5px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+  height: 54px;
+  padding: 0 5px;
+  border-radius: 27px;
+  background: var(--glass);
 }
 
-.crew-member:hover {
-  background: var(--sunk);
+/* Whoever works for somebody else is smaller, and stands close to them. */
+.crew-team ul {
+  display: flex;
+  padding-right: 4px;
+}
+
+.crew-member {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  text-align: start;
+}
+
+.crew-team ul .crew-member {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
 }
 
 .crew-member[aria-pressed='true'] {
-  background: var(--sunk);
-  box-shadow: inset 0 0 0 2px var(--action);
+  background: rgb(255 255 255 / 18%);
 }
 
-.crew-member[data-state='asking'] {
+/* The ring closes as the work gets done. Its colour tells the same as the badge. */
+.crew-ring {
+  --ring: var(--action);
+  --track: rgb(255 255 255 / 24%);
+
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #1b272b calc(100% - 3.5px), transparent calc(100% - 3px)),
+    conic-gradient(var(--ring) calc(var(--share) * 1turn), var(--track) 0);
+}
+
+.crew-team ul .crew-ring {
+  width: 34px;
+  height: 34px;
+}
+
+.crew-member[data-state='asking'] .crew-ring {
+  --track: var(--signal);
+  --ring: var(--signal);
+}
+
+.crew-member[data-state='done'] .crew-ring {
+  --track: var(--good);
+  --ring: var(--good);
+}
+
+.crew-member[data-state='stopped'] .crew-ring {
+  --track: var(--bad);
+  --ring: var(--bad);
+}
+
+.crew-member:is([data-state='done'], [data-state='stopped'], [data-state='idle']) .portrait {
+  opacity: 0.55;
+}
+
+/* What it does right now. */
+.crew-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.crew-team ul .crew-badge {
+  width: 16px;
+  height: 16px;
+}
+
+.crew-member[data-state='asking'] .crew-badge {
   background: var(--signal);
   color: var(--on-signal);
 }
 
-.crew-member:is([data-state='done'], [data-state='stopped'], [data-state='idle']) {
-  color: var(--soft);
+.crew-text {
+  display: grid;
+  max-width: 9.5rem;
+  padding-right: 10px;
+  line-height: 1.25;
 }
 
-.crew-name {
+.crew-text > * {
   overflow: hidden;
-  max-width: 8.5rem;
-  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.crew-member progress {
-  position: absolute;
-  right: 10px;
-  bottom: 2px;
-  left: 45px;
-  width: auto;
-  height: 3px;
+.crew-text strong {
+  font-size: 0.84rem;
+  font-weight: 650;
 }
 
-@media (width < 720px) {
-  .crew-bar {
-    justify-content: space-between;
-  }
+.crew-text span {
+  color: var(--glass-soft);
+  font-size: 0.76rem;
+}
 
-  .crew-name {
-    max-width: 5.5rem;
+/* The alerts say already who waits, and here the faces need the room. */
+@media (width < 900px) {
+  .crew-text {
+    display: none;
   }
+}
+
+.crew-tools {
+  gap: 4px;
+}
+
+.new-task {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.new-task.is-project {
+  background: transparent;
+  color: var(--ink);
+}
+
+.new-task.is-project:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.crew-label {
+  position: fixed;
+  bottom: calc(var(--edge) + 66px);
+  display: grid;
+  width: max-content;
+  max-width: 15rem;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  color: var(--soft);
+  font-size: 0.78rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  translate: -50%;
+}
+
+.crew-label strong {
+  color: var(--ink);
 }

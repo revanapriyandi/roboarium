@@ -23,9 +23,13 @@ export async function codeOf(key: string, room: string): Promise<string> {
   return `${digits.slice(0, 3)} ${digits.slice(3)}`;
 }
 
+/** Throws for anything that is not a public key. */
+export const publicKeyOf = (key: string): Promise<CryptoKey> =>
+  crypto.subtle.importKey('raw', toBytes(key), CURVE, false, []);
+
 /** The same on both sides, from the own private key and the public key of the other. */
 async function sharedKey(own: CryptoKeyPair, other: string, room: string): Promise<CryptoKey> {
-  const theirs = await crypto.subtle.importKey('raw', toBytes(other), CURVE, false, []);
+  const theirs = await publicKeyOf(other);
   const about = { name: 'ECDH', public: theirs };
   const bits = await crypto.subtle.deriveBits(about, own.privateKey, 256);
   const source = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);

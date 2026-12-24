@@ -17,7 +17,7 @@ export class Desk {
 
   constructor(runner: Runner) {
     this.runner = runner;
-    this.accounts = new Accounts(runner.claude);
+    this.accounts = new Accounts(runner.programs);
   }
 
   connect(shouldConnect: boolean): void {
@@ -43,7 +43,8 @@ export class Desk {
     const { transcript, sessionId, tool, log } = one;
     if (tool !== 'claude' || !transcript) throw new BadRequest('Only sessions of Claude Code');
     if (!log.isResting && one.state !== 'stopped') throw new BadRequest('Stop it first');
-    if (!this.accounts.list(Date.now()).some(({ id, isReady }) => id === account && isReady)) {
+    const others = this.accounts.list(Date.now()).filter((other) => other.tool === tool);
+    if (!others.some(({ id, isReady }) => id === account && isReady)) {
       throw new BadRequest('This account is not signed in');
     }
     const id = copySession(transcript, sessionId, account);

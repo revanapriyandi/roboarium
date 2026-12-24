@@ -74,6 +74,13 @@ export const TOPS: Record<Look['top'], (paint: Paint, top: number) => Mesh[]> = 
     part(new CylinderGeometry(0.5, 0.5, 0.035, 36), yellow, [0, top - 0.14, 0.05]),
     part(new RoundedBoxGeometry(0.1, 0.08, 0.62, 3, 0.03), yellow, [0, top + 0.21, 0]),
   ],
+  // A peaked cap with a badge.
+  officer: ({ trim, dark, yellow }, top) => [
+    part(new CylinderGeometry(0.44, 0.36, 0.16, 32), trim, [0, top + 0.13, 0]),
+    part(new CylinderGeometry(0.36, 0.36, 0.1, 32), dark, [0, top + 0.02, 0]),
+    turned(part(new CylinderGeometry(0.3, 0.3, 0.025, 28), dark, [0, top - 0.02, 0.2]), 0.25),
+    part(new SphereGeometry(0.06, 14, 10), yellow, [0, top + 0.12, 0.39]),
+  ],
   crest: ({ trim }, top) =>
     [0, 1, 2].map((i) =>
       part(new RoundedBoxGeometry(0.07, 0.17 - i * 0.03, 0.15, 3, 0.03), trim, [

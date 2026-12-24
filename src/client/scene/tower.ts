@@ -129,6 +129,8 @@ export function createTower({ metal, alarm }: Palette) {
       if (bricks.instanceColor) bricks.instanceColor.needsUpdate = true;
       bricks.computeBoundingSphere();
     },
+    /** Of the pile, in metres. */
+    height: (): number => 0.3 + HIGH * Math.ceil(standing.size / PER_LAYER),
     /** The brick under the mouse, and how far away it is. */
     hit: (ray: Raycaster): { brick: Brick; distance: number } | null => {
       const [first] = ray.intersectObject(bricks);

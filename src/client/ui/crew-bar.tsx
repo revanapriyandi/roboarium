@@ -1,20 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 
-import type { Agent, State } from '../../shared/types.ts';
-import { actionText } from '../i18n/format.ts';
+import type { Agent } from '../../shared/types.ts';
+import { teamsOf } from '../data/teams.ts';
 import { useLanguage } from '../i18n/language.tsx';
+import { CrewFace, doing } from './crew-face.tsx';
 import { Icon } from './icon.tsx';
-import type { IconName } from './icon-shapes.ts';
-import { Portrait } from './portrait.tsx';
 
-const ICONS: Record<Exclude<State, 'working'>, IconName> = {
-  watching: 'delegate',
-  asking: 'ask',
-  idle: 'sleep',
-  done: 'done',
-  stopped: 'stop',
-};
-const ORDER: State[] = ['asking', 'working', 'watching', 'idle', 'stopped', 'done'];
+const POP = { type: 'spring', stiffness: 420, damping: 30 } as const;
 
 interface Props {
   agents: Agent[];
@@ -22,22 +15,59 @@ interface Props {
   onSelect: (id: string | null) => void;
   /** Left out where nothing can be started. */
   onNewTask?: () => void;
+  onNewProject?: () => void;
 }
 
-/** Everybody in the room as a button: for keyboards, screen readers and small screens. */
-export function CrewBar({ agents, selectedId, onSelect, onNewTask }: Props) {
+/** The whole name stands on the tile already, so nothing has to stand above it. */
+function isReadable(tile: HTMLElement): boolean {
+  const lines = [...(tile.querySelector('.crew-text')?.children ?? [])];
+  return (
+    lines.length > 0 && lines.every((one) => one.clientWidth >= one.scrollWidth && one.clientWidth)
+  );
+}
+
+/** Everybody in the room, team by team. Whoever needs an answer comes first. */
+export function CrewBar({ agents, selectedId, onSelect, onNewTask, onNewProject }: Props) {
   const { t } = useLanguage();
   const list = useRef<HTMLUListElement>(null);
+  const [pointed, setPointed] = useState<{ id: string; x: number } | null>(null);
   // Whoever was chosen in the room comes into view here too.
   useEffect(() => {
     const chosen = list.current?.querySelector('[aria-pressed=true]');
     if (selectedId) chosen?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedId]);
-  const sorted = [...agents].sort(
-    (a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.startedAt - b.startedAt,
+  const named = agents.find(({ id }) => id === pointed?.id);
+  const onPoint = (id: string, tile: HTMLElement | null): void => {
+    if (!tile || isReadable(tile)) return setPointed(null);
+    const { left, width } = tile.getBoundingClientRect();
+    setPointed({ id, x: left + width / 2 });
+  };
+  const faceOf = (agent: Agent, isLead: boolean) => (
+    <CrewFace
+      agent={agent}
+      isLead={isLead}
+      isSelected={agent.id === selectedId}
+      onSelect={onSelect}
+      onPoint={onPoint}
+    />
   );
   return (
     <footer className="crew-bar">
+      <AnimatePresence>
+        {named && pointed && (
+          <motion.p
+            className="crew-label"
+            aria-hidden="true"
+            initial={{ opacity: 0, y: 8, left: pointed.x }}
+            animate={{ opacity: 1, y: 0, left: pointed.x }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={POP}
+          >
+            <strong>{named.name}</strong>
+            {doing(named, t)}
+          </motion.p>
+        )}
+      </AnimatePresence>
       <div className="crew-frame">
         <ul
           ref={list}
@@ -48,41 +78,56 @@ export function CrewBar({ agents, selectedId, onSelect, onNewTask }: Props) {
             if (!deltaX) currentTarget.scrollLeft += deltaY;
           }}
         >
-          {sorted.map((agent) => {
-            const { id, name, state, now, todos } = agent;
-            const isSelected = id === selectedId;
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="crew-member"
-                  data-state={state}
-                  aria-pressed={isSelected}
-                  title={state === 'working' ? actionText(now, t) : t(`state.${state}`)}
-                  onClick={() => onSelect(isSelected ? null : id)}
-                >
-                  <Portrait id={id} isLead={!agent.parentId} />
-                  <span className="crew-name">{name}</span>
-                  <Icon name={state === 'working' ? now.verb : ICONS[state]} size={16} />
-                  {todos.total > 0 && (
-                    <progress
-                      value={todos.done}
-                      max={todos.total}
-                      aria-label={t('panel.progress', todos)}
-                    />
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          <AnimatePresence initial={false}>
+            {teamsOf(agents).map(({ lead, helpers }) => (
+              <motion.li
+                key={lead.id}
+                className="crew-team"
+                layout="position"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.4 }}
+                transition={POP}
+              >
+                {faceOf(lead, true)}
+                {helpers.length > 0 && (
+                  <ul aria-label={t('crew.helpers', { name: lead.name })}>
+                    {helpers.map((helper) => (
+                      <li key={helper.id}>{faceOf(helper, false)}</li>
+                    ))}
+                  </ul>
+                )}
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
+        {(onNewProject || onNewTask) && (
+          <div className="crew-tools">
+            {onNewProject && (
+              <button
+                type="button"
+                className="new-task is-project"
+                aria-label={t('new.title')}
+                title={t('new.title')}
+                onClick={onNewProject}
+              >
+                <Icon name="build" size={20} />
+              </button>
+            )}
+            {onNewTask && (
+              <button
+                type="button"
+                className="new-task"
+                aria-label={t('crew.new')}
+                title={t('crew.new')}
+                onClick={onNewTask}
+              >
+                <Icon name="plus" size={20} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
-      {onNewTask && (
-        <button type="button" className="button primary" onClick={onNewTask}>
-          <Icon name="plus" />
-          {t('crew.new')}
-        </button>
-      )}
     </footer>
   );
 }

@@ -9,7 +9,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
 }
 
-export function IconButton({ icon, label, className = '', ...rest }: Props) {
+export function IconButton({ icon, label, className = '', children, ...rest }: Props) {
   return (
     <button
       type="button"
@@ -19,6 +19,7 @@ export function IconButton({ icon, label, className = '', ...rest }: Props) {
       {...rest}
     >
       <Icon name={icon} />
+      {children}
     </button>
   );
 }

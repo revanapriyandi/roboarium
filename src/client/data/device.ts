@@ -10,18 +10,24 @@ const result = <T>(request: IDBRequest<T>): Promise<T> =>
     request.onerror = () => reject(request.error ?? new Error('No storage'));
   });
 
-async function readPair(): Promise<CryptoKeyPair> {
+async function openStore(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const opening = indexedDB.open(BASE, 1);
   opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
-  const base = await result(opening);
-  const known = await result<CryptoKeyPair | undefined>(
-    base.transaction(STORE).objectStore(STORE).get(ENTRY),
-  );
+  return (await result(opening)).transaction(STORE, mode).objectStore(STORE);
+}
+
+async function readPair(): Promise<CryptoKeyPair> {
+  const known = await result<CryptoKeyPair | undefined>((await openStore('readonly')).get(ENTRY));
   if (known) return known;
   const pair = await makePair();
   // A key goes in as it is, and still cannot be read out.
-  await result(base.transaction(STORE, 'readwrite').objectStore(STORE).put(pair, ENTRY));
+  await result((await openStore('readwrite')).put(pair, ENTRY));
   return pair;
+}
+
+/** Without its key this browser is a stranger, also with an old link in its history. */
+export async function forgetDevice(): Promise<void> {
+  await result((await openStore('readwrite')).delete(ENTRY));
 }
 
 function nameOfDevice(): string {

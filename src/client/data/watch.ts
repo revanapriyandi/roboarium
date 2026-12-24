@@ -1,6 +1,7 @@
 // The other source of the room: a computer elsewhere, over a relay that cannot read along.
 import { codeOf, deviceId, openGrant } from '../../shared/door.ts';
 import { importKey, seal, toBytes, toText, unseal } from '../../shared/seal.ts';
+import type { City } from '../../shared/city.ts';
 import type { AgentDetail, Room } from '../../shared/types.ts';
 import type { Ask, Envelope, FromPage, Shown } from '../../shared/watch.ts';
 import { readDevice } from './device.ts';
@@ -15,6 +16,8 @@ export const isRelay = 'relay' in document.documentElement.dataset;
 
 const [, room = '', secret = ''] = /^#([\w-]{43})\.([\w-]{43})$/.exec(location.hash) ?? [];
 export const hasLink = Boolean(room && secret);
+/** The address of the computer in the link. */
+export const watched = room;
 
 // Another link in the same tab only changes what stands behind the `#`.
 if (isRelay) window.addEventListener('hashchange', () => location.reload());
@@ -41,13 +44,16 @@ async function send(message: FromPage, signal?: AbortSignal): Promise<void> {
 }
 
 export interface Watcher {
-  onRoom: (room: Room) => void;
+  /** Nothing when the owner has taken the access away. */
+  onRoom: (room: Room | null) => void;
   onLost: (isLost: boolean) => void;
   /** A code while the owner has not let this device in, and nothing afterwards. */
   onDoor: (code: string | null) => void;
+  /** The buildings around this one. */
+  onCity: (city: City) => void;
 }
 
-export function watchRoom({ onRoom, onLost, onDoor }: Watcher): () => void {
+export function watchRoom({ onRoom, onLost, onDoor, onCity }: Watcher): () => void {
   const stream = new EventSource(`/watch/${room}`);
   let [seq, timer, isIn] = [0, 0, false];
 
@@ -71,7 +77,8 @@ export function watchRoom({ onRoom, onLost, onDoor }: Watcher): () => void {
     heard();
     const grant = envelope.grants[id];
     if (!grant || !envelope.inside) {
-      isIn = false;
+      if (isIn || inside) onRoom(null);
+      [isIn, inside] = [false, null];
       return;
     }
     if (inside?.grant !== grant) {
@@ -93,6 +100,7 @@ export function watchRoom({ onRoom, onLost, onDoor }: Watcher): () => void {
   stream.addEventListener('shown', ({ data }) => {
     open(data as string).catch(() => onLost(true));
   });
+  stream.addEventListener('city', ({ data }) => onCity(JSON.parse(data as string)));
   stream.addEventListener('away', () => onLost(true));
   stream.onerror = () => onLost(true);
   return () => {

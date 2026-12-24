@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
 
 import { createSheet, drawIcon } from '../glyph.ts';
 import { box, group, matte } from '../kit.ts';
@@ -16,7 +16,7 @@ export function counterOf({ signal, ink }: Palette): Furniture {
   sign.mesh.position.set(3.25, 0.06, 5.45);
   const border = new Mesh(
     new PlaneGeometry(4.5, 1.86).rotateX(-Math.PI / 2),
-    new MeshStandardMaterial({ color: signal, roughness: 0.95 }),
+    new MeshLambertMaterial({ color: signal }),
   );
   border.position.set(1.7, 0.052, 5.4);
   border.receiveShadow = true;

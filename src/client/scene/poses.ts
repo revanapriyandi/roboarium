@@ -12,7 +12,12 @@ export type Mood =
   | 'resting'
   | 'sleeping'
   | 'drooping'
-  | 'rolling';
+  | 'rolling'
+  | 'saluting'
+  | 'scanning'
+  | 'refusing'
+  | 'stopping'
+  | 'raging';
 
 export interface Pose {
   /** Of the head: down, sideways, to the shoulder. */
@@ -134,6 +139,47 @@ const POSES: Record<Mood, (time: number) => Partial<Pose>> = {
     right: -0.3 + sin(s * 9) * 0.35,
     left: -0.3 - sin(s * 9) * 0.35,
   }),
+  // One hand at the cap, and now and then a nod.
+  saluting: (s) => ({
+    right: 2.75,
+    left: -0.5,
+    nod: -0.08 + max(sin(s * 1.7), 0) ** 6 * 0.2,
+    hop: 0.03,
+    light: 1.8,
+  }),
+  // The scanner goes up and down with the light.
+  scanning: (s) => ({
+    right: 0.95 + sin(s * 3.9) * 0.3,
+    left: 0.2,
+    nod: 0.04 - sin(s * 3.9) * 0.1,
+    lean: 0.08,
+    light: 1.7,
+  }),
+  // A hand that says stop. The rest stands still.
+  stopping: (s) => ({
+    right: 1.62,
+    left: -0.5,
+    nod: -0.04 + sin(s * 1.1) * 0.02,
+    light: 1.8,
+  }),
+  // Both fists up and down, and stamping, so that the whole street sees it.
+  raging: (s) => ({
+    right: 1.7 + max(sin(s * 11), 0) * 0.9,
+    left: 1.7 + max(sin(s * 11 + 1.6), 0) * 0.9,
+    hop: abs(sin(s * 11)) * 0.07,
+    lean: 0.2,
+    nod: 0.12,
+    turn: sin(s * 23) * 0.05,
+    light: 2.6 + sin(s * 18) * 0.8,
+  }),
+  // The same hand, and a head that says no.
+  refusing: (s) => ({
+    right: 1.55 + sin(s * 2.4) * 0.05,
+    left: -0.5,
+    turn: sin(s * 5) * 0.22,
+    lean: -0.04,
+    light: 1.8,
+  }),
 };
 
 const GESTURES: Record<Emotion, (time: number) => Partial<Pose>> = {
@@ -152,6 +198,7 @@ const GESTURES: Record<Emotion, (time: number) => Partial<Pose>> = {
   }),
   sad: (s) => ({ nod: 0.1, hop: sin(s * 1.2) * 0.01 }),
   annoyed: (s) => ({ nod: 0.07, turn: sin(s * 6) * 0.16, hop: abs(sin(s * 6)) * 0.02 }),
+  furious: () => ({}),
   sleepy: () => ({ nod: 0.05 }),
 };
 

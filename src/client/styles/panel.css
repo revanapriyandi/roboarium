@@ -150,7 +150,6 @@
 
   /* Smaller letters make phones zoom into the field. */
   input,
-  select,
   textarea {
     font-size: 1rem;
   }

@@ -1,0 +1,117 @@
+.stick {
+  position: fixed;
+  bottom: calc(var(--edge) + 72px);
+  left: calc(var(--edge) + 6px);
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(18 26 29 / 42%);
+  touch-action: none;
+  user-select: none;
+  animation: from-left 0.6s 0.2s var(--spring) backwards;
+}
+
+.stick span {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.icon-button.jump {
+  position: fixed;
+  right: calc(var(--edge) + 14px);
+  bottom: calc(var(--edge) + 92px);
+  width: 68px;
+  height: 68px;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(18 26 29 / 55%);
+  touch-action: none;
+  animation: from-bottom 0.6s 0.25s var(--spring) backwards;
+}
+
+.turn-hint {
+  position: fixed;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 212px);
+  left: var(--edge);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+}
+
+.turn-hint > div {
+  flex: 1 1 60%;
+}
+
+.turn-hint p {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.turn-phone {
+  width: 24px;
+  height: 42px;
+  border: 3px solid var(--action);
+  border-radius: 6px;
+  animation: turn-phone 2.6s var(--spring) infinite;
+}
+
+@keyframes turn-phone {
+  0%,
+  25% {
+    transform: none;
+  }
+
+  60%,
+  90% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* A phone that lies on its side: little height, so everything makes room for the world. */
+@media (pointer: coarse) and (height < 520px) {
+  .hud .top-bar :is(.brand, .tools) {
+    min-height: 42px;
+    padding-block: 1px;
+  }
+
+  .alerts {
+    top: calc(var(--edge) + 50px);
+  }
+
+  .crew-bar {
+    inset-inline: 160px 104px;
+  }
+
+  .stick {
+    bottom: var(--edge);
+  }
+
+  .icon-button.jump {
+    bottom: calc(var(--edge) + 8px);
+  }
+
+  .panel {
+    top: var(--edge);
+    bottom: var(--edge);
+    z-index: 4;
+  }
+
+  .level-title {
+    top: 8%;
+    scale: 0.7;
+  }
+}

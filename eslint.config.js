@@ -28,5 +28,9 @@ export default tseslint.config(
       'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
     },
   },
-  { files: ['src/client/ui/icon-shapes.ts'], rules: { 'max-lines': 'off' } },
+  // Lists, not code.
+  {
+    files: ['src/client/ui/icon-shapes.ts', 'src/client/i18n/{en,id,notice}.ts'],
+    rules: { 'max-lines': 'off' },
+  },
 );

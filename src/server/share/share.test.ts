@@ -9,12 +9,13 @@ import { after, test } from 'node:test';
 import { codeOf, deviceId, makePair, openGrant, publicOf } from '../../shared/door.ts';
 import { importKey, seal, toBytes, toText, unseal } from '../../shared/seal.ts';
 import type { Room } from '../../shared/types.ts';
-import type { Envelope, FromPage, Shown } from '../../shared/watch.ts';
+import type { Device, Envelope, FromPage, Shown } from '../../shared/watch.ts';
 import { roomOf } from '../relay/rooms.ts';
 import { serveRelay } from '../relay/serve.ts';
 import { plainName } from './door.ts';
 import { eventsOf } from './events.ts';
 import { linkOf, relayFrom } from './identity.ts';
+import { buildingOf } from './pass.ts';
 import { withoutHome } from './shareable.ts';
 import { share } from './sharing.ts';
 
@@ -38,7 +39,7 @@ const ROOM = {
   alerts: [],
   bricks: [],
   projects: [],
-  accounts: [{ id: 'x', name: 'ada@example.org', isReady: true }],
+  accounts: [{ id: 'x', tool: 'claude', name: 'ada@example.org', isReady: true }],
   starters: ['claude'],
   isConnected: true,
   isDemo: false,
@@ -73,16 +74,20 @@ test('a device sees the agents once the owner lets it in, and never steers', asy
   const port = await startLocal(asked);
   const knocks: string[] = [];
   let letIn = (_: boolean): void => undefined;
+  // One device that was let in before, and stays.
+  const tablet = await makePair();
+  let guests: Device[] = [{ key: await publicOf(tablet), name: 'Tablet' }];
   void share(
     {
       local: { port, key: 'k' },
       relay,
-      identity,
+      identity: { ...identity, guests },
       onKnock: (name, code) => {
         knocks.push(`${name} ${code}`);
         return new Promise((resolve) => (letIn = resolve));
       },
-      onGuests: () => undefined,
+      onGuests: (all) => (guests = [...all]),
+      allowed: () => guests,
       onChange: () => undefined,
     },
     over.signal,
@@ -107,7 +112,8 @@ test('a device sees the agents once the owner lets it in, and never steers', asy
 
   // With the link alone there is nothing inside.
   const outside = await next();
-  assert.deepEqual([outside.grants, outside.inside], [{}, '']);
+  const mine = await deviceId(device.key);
+  assert.equal(outside.grants[mine], undefined);
 
   while (!knocks.length) {
     assert.ok([204, 409].includes(await post({ knock: device })));
@@ -117,7 +123,6 @@ test('a device sees the agents once the owner lets it in, and never steers', asy
   letIn(true);
 
   let envelope = await next();
-  const mine = await deviceId(device.key);
   while (!envelope.grants[mine]) envelope = await next();
   const key = await openGrant(pair, envelope.desk, id, envelope.grants[mine]);
   const insideKey = await importKey(key);
@@ -137,8 +142,50 @@ test('a device sees the agents once the owner lets it in, and never steers', asy
   envelope = await next();
   const again = await unseal<Shown>(insideKey, id, 'desk', toBytes(envelope.inside));
   assert.equal(again.details[0]?.said, 'Hi');
+  // Whoever is taken off the list is out at once, and the others get a new key.
+  guests = guests.filter(({ name }) => name === 'Tablet');
+  do envelope = await next();
+  while (envelope.grants[mine]);
+  await assert.rejects(unseal(insideKey, id, 'desk', toBytes(envelope.inside)));
+  const [other, theirs] = Object.entries(envelope.grants)[0]!;
+  assert.equal(other, await deviceId(await publicOf(tablet)));
+  const newKey = await importKey(await openGrant(tablet, envelope.desk, id, theirs));
+  await unseal<Shown>(newKey, id, 'desk', toBytes(envelope.inside));
+  const known = knocks.length;
+  await post({ knock: device });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(knocks.length, known);
   // Whatever is asked from outside, the computer itself is only ever read.
   assert.ok(asked.every((one) => one.startsWith('GET ')));
+});
+
+test('the same link on a second computer: the first one stops, and does not fight', async () => {
+  const relay = await startRelay();
+  const port = await startLocal([]);
+  const states: string[][] = [[], []];
+  const start = (heard: string[]): Promise<void> =>
+    share(
+      {
+        local: { port, key: 'k' },
+        relay,
+        identity,
+        onKnock: () => Promise.resolve(false),
+        onGuests: () => undefined,
+        allowed: () => [],
+        onChange: (state) => heard.push(state),
+      },
+      over.signal,
+    );
+  const until = async (isDone: () => boolean): Promise<void> => {
+    while (!isDone()) await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+  const first = start(states[0]!);
+  await until(() => states[0]!.includes('here'));
+  void start(states[1]!);
+  const tooLong = new Promise((_, reject) => setTimeout(() => reject(new Error('Fights')), 4000));
+  await Promise.race([first, tooLong]);
+  assert.equal(states[0]!.at(-1), 'replaced');
+  assert.ok(!states[0]!.includes('lost') && !states[1]!.includes('replaced'));
 });
 
 test('nobody else can speak for a computer, and messages cannot be changed', async () => {
@@ -159,6 +206,7 @@ test('the link holds the key behind the #, and a relay needs encryption on the w
   const link = new URL(linkOf('https://relay.test', identity));
   assert.equal(link.hash, `#${id}.${identity.key}`);
   assert.ok(!link.href.includes(identity.owner));
+  assert.match(buildingOf(identity.owner), /^RB-[0-9A-F]{4}-[0-9A-F]{4}$/);
   assert.throws(() => relayFrom('http://relay.test'));
   assert.throws(() => relayFrom(undefined));
   assert.equal(relayFrom('https://relay.test/some/path'), 'https://relay.test');

@@ -1,10 +1,10 @@
 # Roboarium
 
-**See your coding agents at work, and steer them.** Roboarium is a live, open 3D world on your own computer. Every project has its own workshop there, and every agent is a robot that works at a desk of its own. The screen on the desk shows what it does, and the robot gets up when it needs you or when it is done.
+**See your coding agents at work, and steer them.** Roboarium is a live 3D city on your own computer. Your projects share one office building there, with a floor for each, and every agent is a robot that works at a desk of its own. The screen on the desk shows what it does, and the robot gets up when it needs you or when it is done.
 
 [Bahasa Indonesia](README.id.md)
 
-![A workshop with its agents. One waits for an answer.](docs/images/room.jpg)
+![A floor with its agents. One waits for an answer.](docs/images/room.jpg)
 
 ## Why
 
@@ -14,13 +14,11 @@ Run three agents with a few helpers each, and you lose track. One waits for an a
 - **Conflict:** a red spark runs between agents that change the same file.
 - **Loop:** an agent failed the same check three times or more.
 - **Silent:** an agent has said nothing for too long.
-- **Allowance used up:** let another Claude Code account take over the session.
+- **Allowance used up:** let another account of Claude Code take over the session, or start the next task with another one.
 
-The sign above a workshop turns yellow when somebody in it needs you, so you see it from far away.
+A lift, the stairs and the number keys take you to a floor. Its sign turns yellow when somebody there needs you, and red for a conflict, a loop or a used-up allowance, so you see it from the street. Agents who lead others have an office of their own, and a project with many agents gets more floors.
 
-From far away, workshops are office buildings in a city, and the more agents, the higher. Light in the windows means that somebody works, and a rain cloud hangs over a workshop with a conflict, a loop or a used-up allowance. A building opens when you come near.
-
-Every changed file is a brick in the tower in the middle of its workshop, in the colour of the agent that wrote it.
+Every changed file is a brick in the tower in the middle of its floor, in the colour of the agent that wrote it.
 
 ## Start
 
@@ -38,28 +36,29 @@ Your agents appear by themselves. To look around with made-up agents first, use 
 
 ## Move around
 
-![The city with the offices of several projects.](docs/images/world.jpg)
+![The city, with your building in the middle.](docs/images/world.jpg)
 
-| To                                     | Do this                                                |
-| -------------------------------------- | ------------------------------------------------------ |
-| Look around                            | Drag, or one finger                                    |
-| Zoom, from a face up to the whole land | Scroll, or two fingers                                 |
-| Move                                   | `W` `A` `S` `D` or the arrow keys, faster with `Shift` |
-| Drag the land                          | Right mouse button, or two fingers                     |
-| Follow a robot and steer it            | Click it, or choose it in the list                     |
-| Fly to a project                       | Choose it at the top, or click its building            |
+You are in the city as a person, and see yourself from behind. `V` changes the view: behind you, through your eyes, or from the air.
 
-### Walk around yourself
+| To                                     | Do this                                                    |
+| -------------------------------------- | ---------------------------------------------------------- |
+| Walk, run, jump                        | `W` `A` `S` `D`, `Shift`, `Space`, or the stick on a phone |
+| Look around                            | Hold the right mouse button, or drag with one finger       |
+| Zoom                                   | Scroll, or two fingers                                     |
+| Talk to a robot, sit down, use a thing | `E`, or click it                                           |
+| Go to a floor                          | `0` to `9`, the lift, or choose the project at the top     |
+| Go to the next agent that waits        | `J`                                                        |
+| Start a task, or a new project         | `N`, `B`                                                   |
 
-![You in front of a robot that waits for an answer.](docs/images/walk.jpg)
+`?` shows all keys, and `O` sets speed, field of view and graphics.
 
-Press the footprints at the top to enter the world as a person. Walk with `W` `A` `S` `D`, run with `Shift`, or click where you want to go. Next to a robot, press `E` to talk to it, and `Esc` to end the talk.
+![You in front of your building. The guard asks for your access card.](docs/images/walk.jpg)
 
-The world has the time of your computer, from sunrise to night. The button with the sun or the moon switches between day and night.
+**A new project** begins in the meeting room. Say what it should become, and recruit the team: Roboarium recommends who is needed, and writes them into `.claude/agents` of the new folder.
+
+The city has the time of your computer and the real weather of Jakarta, from the open data of [BMKG](https://www.bmkg.go.id), so everybody has the same sky. `ROBOARIUM_WEATHER=off` leaves that out.
 
 A slow computer gets simpler shadows and fewer extras, and in the end an even 30 pictures per second. The picture stays sharp.
-
-Up to nine projects have a workshop at the same time. The list always shows everybody.
 
 ## Options
 
@@ -78,7 +77,25 @@ On the computer with your agents, run `npm start -- connect --relay https://your
 - Who watches cannot steer: no messages, no permissions, no new tasks.
 - `--new-link` puts everybody out.
 
-There is no public relay yet. Run your own with `npm start -- relay --port 8080 --behind-proxy`, behind a server that adds HTTPS.
+The same link works on one computer at a time. The newest one has it.
+
+### Run a server for yourself and others
+
+```sh
+npm start -- relay --port 8080 --behind-proxy
+```
+
+Put it behind a server that adds HTTPS. Without more settings nobody has to sign in, and everybody comes with a link. With these, people sign in with GitHub or Google, give their building a name, and meet on the street, where they can wave, shake hands and chat:
+
+| Variable                                         | Meaning                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `ROBOARIUM_ORIGIN`                               | The address of the server, such as `https://city.example`                     |
+| `ROBOARIUM_GITHUB_ID`, `ROBOARIUM_GITHUB_SECRET` | An OAuth app of GitHub. It comes back to `/auth/github/back`                  |
+| `ROBOARIUM_GOOGLE_ID`, `ROBOARIUM_GOOGLE_SECRET` | The same for Google, with `/auth/google/back`                                 |
+| `ROBOARIUM_OPERATOR`, `ROBOARIUM_CONTACT`        | Who you are, and a mail address or page for questions about data. Both needed |
+| `ROBOARIUM_DATA`                                 | The folder for accounts. `~/.roboarium/relay` when left out                   |
+
+Everybody can read `/privacy` and `/terms` without signing in. They describe what this code does. Read them before you open a server to others, and have them checked where the law asks for more.
 
 ## What works with which tool
 
@@ -91,12 +108,15 @@ There is no public relay yet. Run your own with `npm start -- relay --port 8080 
 | OpenCode                             | yes            | no           | no                 | no                           |
 | [Anything else](docs/other-tools.md) | yes, over HTTP | no           | no                 | no                           |
 
+Claude Code and Codex can have **several accounts** on one computer, in the menu under AI accounts. They have nothing to do with an account on a server.
+
 Steering adds hooks to the settings of Claude Code. It is off until you turn it on in the room, makes a backup first, and removes only its own hooks when you turn it off.
 
 ## Private by design
 
 - The server listens on `127.0.0.1` only, and every request needs a key that is made on your computer.
-- It reads the session files that the tools write anyway. Roboarium itself sends nothing to anybody.
+- It reads the session files that the tools write anyway. At home it sends nothing about you or your agents. It only asks BMKG for the weather.
+- While you share, others see what the page **Your data** in the menu says, and nothing else.
 - Keys and passwords in commands are masked where they are recognised. Look before you share a screenshot.
 
 More in [SECURITY.md](SECURITY.md).

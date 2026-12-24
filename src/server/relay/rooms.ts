@@ -2,9 +2,13 @@
 import { createHash } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 
+import type { City } from '../../shared/city.ts';
+
 export const LIMITS = {
   rooms: 5000,
   watchers: 20,
+  /** As many as the map of the page has room for. */
+  neighbours: 8,
   /** Bytes of all last messages together. */
   memory: 256 * 1024 * 1024,
   /** Of a page that reads too slowly. */
@@ -21,6 +25,10 @@ interface Room {
 export const roomOf = (token: string): string =>
   createHash('sha256').update(token).digest('base64url');
 
+/** For everybody to see. Unlike the address of the room it leads nowhere. */
+const placeOf = (id: string): string =>
+  createHash('sha256').update(`place/${id}`).digest('base64url').slice(0, 12);
+
 function open(response: ServerResponse): void {
   response.writeHead(200, {
     'content-type': 'text/event-stream',
@@ -36,6 +44,12 @@ const tell = (to: ServerResponse | null, event: string, data: string | number = 
 export class Rooms {
   private readonly rooms = new Map<string, Room>();
   private memory = 0;
+  private readonly nameOf: (id: string) => string | null;
+
+  /** `nameOf` tells what stands on the building of a computer. */
+  constructor(nameOf: (id: string) => string | null = () => null) {
+    this.nameOf = nameOf;
+  }
 
   private enter(id: string): Room | null {
     const known = this.rooms.get(id);
@@ -85,6 +99,7 @@ export class Rooms {
       tell(room.desk, 'watching', room.watchers.size);
       this.tidy(id, room);
     });
+    tell(response, 'city', this.neighboursOf(room));
     if (room.last) tell(response, 'shown', room.last);
     else if (!room.desk) tell(response, 'away');
     tell(room.desk, 'watching', room.watchers.size);
@@ -111,10 +126,25 @@ export class Rooms {
     return Boolean(desk);
   }
 
+  /** The other computers that show their agents here. Only the name that they chose, if any. */
+  private neighboursOf(room: Room): string {
+    const city: City = { self: '', others: [] };
+    for (const [id, other] of this.rooms) {
+      if (other === room) city.self = placeOf(id);
+      else if (other.desk && city.others.length < LIMITS.neighbours) {
+        city.others.push({ id: placeOf(id), name: this.nameOf(id) });
+      }
+    }
+    return JSON.stringify(city);
+  }
+
   /** Keeps the lines open where something in between closes quiet ones. */
   greet(): void {
-    for (const { desk, watchers } of this.rooms.values()) {
-      for (const one of [desk, ...watchers]) one?.write(': still there\n\n');
+    for (const room of this.rooms.values()) {
+      room.desk?.write(': still there\n\n');
+      if (!room.watchers.size) continue;
+      const city = this.neighboursOf(room);
+      for (const watcher of room.watchers) tell(watcher, 'city', city);
     }
   }
 }

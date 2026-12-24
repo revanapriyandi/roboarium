@@ -3,7 +3,9 @@ import { type Camera, type Mesh, type Ray, Raycaster, Vector2 } from 'three';
 
 import type { Brick } from '../../shared/types.ts';
 
-export type Hit = { agentId: string } | { brick: Brick } | null;
+/** The guard of your own building, or that of somebody else. */
+export type GuardOf = 'home' | 'other';
+export type Hit = { agentId: string } | { guard: GuardOf } | { brick: Brick } | null;
 
 interface World {
   camera: Camera;
@@ -14,6 +16,7 @@ interface World {
 interface Heard {
   onHover: (hit: Hit, x: number, y: number) => void;
   onPick: (agentId: string | null) => void;
+  onGuard: (guard: GuardOf) => void;
   /** Neither a robot nor a file was clicked. */
   onGround: (ray: Ray) => void;
 }
@@ -34,7 +37,8 @@ export function createPointer(canvas: HTMLCanvasElement, world: World, heard: He
     const robot = ray.intersectObjects(world.targets(), false)[0];
     const brick = world.hitBrick(ray);
     if (robot && (!brick || robot.distance < brick.distance)) {
-      return { agentId: String(robot.object.userData.id) };
+      const { id, guard } = robot.object.userData as { id: string; guard?: GuardOf };
+      return guard ? { guard } : { agentId: id };
     }
     return brick ? { brick: brick.brick } : null;
   };
@@ -46,11 +50,18 @@ export function createPointer(canvas: HTMLCanvasElement, world: World, heard: He
     last = null;
     heard.onHover(null, 0, 0);
   };
-  const onDown = (event: PointerEvent): void => void down.set(event.clientX, event.clientY);
+  const onDown = (event: PointerEvent): void => {
+    down.set(event.clientX, event.clientY);
+    // Keys are for the world again, and no longer for the button that was pressed before.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   const onUp = (event: PointerEvent): void => {
+    // The right button is for looking around.
+    if (event.button !== 0) return;
     if (down.distanceTo(new Vector2(event.clientX, event.clientY)) > STILL) return;
     const hit = look(event);
     heard.onPick(hit && 'agentId' in hit ? hit.agentId : null);
+    if (hit && 'guard' in hit) heard.onGuard(hit.guard);
     if (!hit) heard.onGround(ray.ray);
   };
 
@@ -64,7 +75,7 @@ export function createPointer(canvas: HTMLCanvasElement, world: World, heard: He
     tick: (): void => {
       if (!last) return;
       const hit = look(last);
-      canvas.style.cursor = hit && 'agentId' in hit ? 'pointer' : '';
+      canvas.style.cursor = hit && !('brick' in hit) ? 'pointer' : '';
       heard.onHover(hit, last.clientX, last.clientY);
       last = null;
     },

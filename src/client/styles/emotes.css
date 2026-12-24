@@ -1,0 +1,36 @@
+.emotes {
+  position: fixed;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 82px);
+  display: grid;
+  gap: 7px;
+}
+
+.emote {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: var(--lifted);
+  animation: pop-in 0.4s var(--spring) backwards;
+}
+
+.emote.is-main {
+  background: rgb(18 26 29 / 90%);
+  color: var(--ink);
+}
+
+.emote:hover {
+  transform: scale(1.08);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(30px);
+  }
+}

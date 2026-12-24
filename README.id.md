@@ -1,10 +1,10 @@
 # Roboarium
 
-**Lihat agent coding Anda bekerja, dan kendalikan mereka.** Roboarium adalah dunia 3D terbuka yang berjalan langsung di komputer Anda sendiri. Setiap project punya bengkel sendiri di sana, dan setiap agent menjadi robot yang bekerja di mejanya sendiri. Layar di meja menunjukkan apa yang dikerjakan, dan robotnya bangkit saat membutuhkan Anda atau sudah selesai.
+**Lihat agent coding Anda bekerja, dan kendalikan mereka.** Roboarium adalah kota 3D yang berjalan langsung di komputer Anda sendiri. Semua project Anda ada di satu gedung kantor, masing-masing di lantainya sendiri, dan setiap agent menjadi robot yang bekerja di mejanya sendiri. Layar di meja menunjukkan apa yang dikerjakan, dan robotnya bangkit saat membutuhkan Anda atau sudah selesai.
 
 [English](README.md)
 
-![Sebuah bengkel dengan para agent-nya. Satu menunggu jawaban.](docs/images/room.jpg)
+![Sebuah lantai dengan para agent-nya. Satu menunggu jawaban.](docs/images/room.jpg)
 
 ## Mengapa
 
@@ -14,13 +14,11 @@ Jalankan tiga agent dengan beberapa pembantu, dan Anda cepat kehilangan jejak. S
 - **Bentrok:** percikan merah menghubungkan agent yang mengubah berkas yang sama.
 - **Berputar-putar:** agent gagal pada pemeriksaan yang sama tiga kali atau lebih.
 - **Diam:** agent terlalu lama tidak bersuara.
-- **Jatah habis:** akun Claude Code lain bisa mengambil alih sesinya.
+- **Jatah habis:** akun Claude Code lain bisa mengambil alih sesinya, atau tugas berikutnya dimulai dengan akun lain.
 
-Papan nama di atas bengkel berubah kuning bila ada yang membutuhkan Anda, jadi terlihat dari jauh.
+Lift, tangga, dan tombol angka membawa Anda ke sebuah lantai. Papan namanya berubah kuning bila ada yang membutuhkan Anda, dan merah saat ada bentrokan, pengulangan, atau jatah yang habis, jadi terlihat dari jalan. Agent yang memimpin punya ruangan sendiri, dan project dengan banyak agent mendapat lantai tambahan.
 
-Dari jauh, bengkel tampak sebagai gedung kantor di tengah kota, makin tinggi bila agent-nya makin banyak. Jendela yang menyala berarti ada yang bekerja, dan awan hujan menandai bengkel dengan bentrokan, pengulangan, atau jatah yang habis. Gedungnya terbuka saat Anda mendekat.
-
-Setiap berkas yang diubah menjadi satu bata di menara tengah bengkelnya, dengan warna agent yang menulisnya.
+Setiap berkas yang diubah menjadi satu bata di menara tengah lantainya, dengan warna agent yang menulisnya.
 
 ## Mulai
 
@@ -38,28 +36,40 @@ Agent Anda muncul dengan sendirinya. Untuk mencoba dengan agent buatan, pakai `n
 
 ## Menjelajah
 
-![Kota dengan kantor beberapa project.](docs/images/world.jpg)
+![Kota dengan gedung Anda di tengahnya.](docs/images/world.jpg)
 
-| Untuk                                       | Lakukan                                                       |
-| ------------------------------------------- | ------------------------------------------------------------- |
-| Melihat sekeliling                          | Seret, atau satu jari                                         |
-| Zoom, dari wajah robot sampai seluruh dunia | Gulir, atau dua jari                                          |
-| Bergerak                                    | `W` `A` `S` `D` atau tombol panah, lebih cepat dengan `Shift` |
-| Menggeser dunia                             | Tombol kanan mouse, atau dua jari                             |
-| Mengikuti dan mengendalikan robot           | Klik robotnya, atau pilih di daftar                           |
-| Terbang ke sebuah project                   | Pilih di bagian atas, atau klik gedungnya yang tertutup       |
+Anda berada di kota sebagai manusia, dan melihat diri sendiri dari belakang. `V` mengganti pandangan: dari belakang, lewat mata, atau dari udara.
 
-### Berjalan sendiri
+| Untuk                                       | Lakukan                                                    |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| Berjalan, lari, lompat                      | `W` `A` `S` `D`, `Shift`, `Space`, atau joystick di ponsel |
+| Menoleh                                     | Tahan tombol kanan mouse, atau seret dengan satu jari      |
+| Zoom                                        | Gulir, atau dua jari                                       |
+| Bicara dengan robot, duduk, memakai sesuatu | `E`, atau klik                                             |
+| Pergi ke sebuah lantai                      | `0` sampai `9`, lift, atau pilih project di bagian atas    |
+| Ke agent berikutnya yang menunggu           | `J`                                                        |
+| Memulai tugas, atau project baru            | `N`, `B`                                                   |
 
-![Anda di depan robot yang menunggu jawaban.](docs/images/walk.jpg)
+`?` menampilkan semua tombol, dan `O` mengatur kecepatan, lebar pandang, dan grafik.
 
-Tekan tombol jejak kaki di bagian atas untuk masuk ke dunia sebagai manusia. Berjalan dengan `W` `A` `S` `D`, berlari dengan `Shift`, atau klik tempat tujuan. Di dekat robot, tekan `E` untuk berbicara dengannya dan `Esc` untuk mengakhirinya.
+![Anda di depan gedung sendiri. Satpam meminta kartu akses.](docs/images/walk.jpg)
 
-Waktu di dunia ini mengikuti jam komputer Anda, dari matahari terbit sampai malam. Tombol matahari atau bulan mengganti siang dan malam.
+**Project baru** dimulai di ruang rapat. Tulis hasil yang Anda mau, lalu rekrut timnya: Roboarium menyarankan siapa yang dibutuhkan, dan menuliskannya ke `.claude/agents` di folder baru.
+
+Kota ini mengikuti jam komputer Anda dan cuaca Jakarta yang sebenarnya, dari data terbuka [BMKG](https://www.bmkg.go.id), jadi semua orang melihat langit yang sama. `ROBOARIUM_WEATHER=off` mematikannya.
 
 Komputer yang lambat mendapat bayangan lebih sederhana dan hiasan lebih sedikit, dan pada akhirnya 30 gambar per detik yang rata. Gambarnya tetap tajam.
 
-Paling banyak sembilan project punya bengkel pada saat yang sama. Daftar di bawah selalu menampilkan semuanya.
+## Memantau dari tempat lain
+
+Di komputer tempat agent bekerja, jalankan `npm start -- connect --relay https://relay-anda.example`. Muncul tautan dan kode QR untuk ponsel Anda.
+
+- Perangkat baru mengetuk dulu. Kedua layar menampilkan kode yang sama, dan Anda mengizinkannya di komputer.
+- Pekerjaan agent dienkripsi antara komputer Anda dan perangkat itu. Server di tengahnya tidak punya kunci.
+- Yang memantau tidak bisa mengendalikan: tidak ada pesan, izin, atau tugas baru.
+- `--new-link` mengeluarkan semua orang.
+
+Cara menjalankan server sendiri, dengan login GitHub dan Google, ada di [README bahasa Inggris](README.md#run-a-server-for-yourself-and-others). Halaman `/privacy` dan `/terms` di server itu bisa dibaca siapa saja tanpa masuk.
 
 ## Yang didukung
 
@@ -72,12 +82,15 @@ Paling banyak sembilan project punya bengkel pada saat yang sama. Daftar di bawa
 | OpenCode                         | ya             | tidak       | tidak          | tidak                          |
 | [Alat lain](docs/other-tools.md) | ya, lewat HTTP | tidak       | tidak          | tidak                          |
 
+Claude Code dan Codex bisa punya **beberapa akun** di satu komputer, di menu Akun AI. Akun ini tidak ada hubungannya dengan akun di server.
+
 Kendali menambahkan hook ke pengaturan Claude Code. Fitur ini mati sampai Anda menyalakannya, membuat cadangan lebih dulu, dan hanya menghapus hook miliknya sendiri saat dimatikan.
 
 ## Privasi
 
 - Server hanya bisa dibuka dari komputer Anda, dan setiap permintaan membutuhkan kunci yang dibuat di komputer Anda.
-- Roboarium membaca berkas sesi yang memang sudah ditulis alat-alat itu, dan tidak mengirim apa pun ke pihak lain.
+- Roboarium membaca berkas sesi yang memang sudah ditulis alat-alat itu. Di komputer Anda sendiri, tidak ada data tentang Anda atau agent yang dikirim. Ia hanya menanyakan cuaca kepada BMKG.
+- Selama Anda berbagi, orang lain melihat apa yang tertulis di menu **Data Anda**, dan tidak lebih.
 - Kunci dan kata sandi dalam perintah disamarkan bila dikenali. Periksa dulu sebelum membagikan tangkapan layar.
 
 ## Lisensi

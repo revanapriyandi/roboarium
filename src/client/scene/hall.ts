@@ -3,7 +3,7 @@ import {
   CanvasTexture,
   type Group,
   Mesh,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
@@ -13,8 +13,10 @@ import type { Kind } from '../../shared/types.ts';
 import type { IconName } from '../ui/icon-shapes.ts';
 import { bake } from './bake.ts';
 import { drawIcon } from './glyph.ts';
-import { box, group, matte } from './kit.ts';
+import { LIFT } from './house.ts';
+import { box, group, lit, matte } from './kit.ts';
 import type { Palette } from './palette.ts';
+import { STAIR_DOOR } from './stairwell.ts';
 import { dice } from './world/dice.ts';
 
 interface Rug {
@@ -35,7 +37,6 @@ const RUGS: Rug[] = [
 
 const PIXELS = 96; // per metre
 const [WIDE, DEEP] = [20.2, 14.2];
-const WINDOWS = [-4.75, -1.6, 1.55, 4.7];
 
 function sheet(wide: number, high: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -43,15 +44,15 @@ function sheet(wide: number, high: number): [HTMLCanvasElement, CanvasRenderingC
   return [canvas, canvas.getContext('2d')!];
 }
 
-function lie(canvas: HTMLCanvasElement, wide: number, deep: number, isRug: boolean): Mesh {
+export function lie(canvas: HTMLCanvasElement, wide: number, deep: number, isRug: boolean): Mesh {
   const map = new CanvasTexture(canvas);
   [map.colorSpace, map.anisotropy] = [SRGBColorSpace, 8];
   if (!isRug) {
     [map.wrapS, map.wrapT] = [RepeatWrapping, RepeatWrapping];
     map.repeat.set(wide / 5, deep / 5);
   }
-  const paint = { map, transparent: isRug, roughness: isRug ? 1 : 0.6 };
-  const mesh = new Mesh(new PlaneGeometry(wide, deep), new MeshStandardMaterial(paint));
+  const paint = { map, transparent: isRug };
+  const mesh = new Mesh(new PlaneGeometry(wide, deep), new MeshLambertMaterial(paint));
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
   return mesh;
@@ -80,7 +81,7 @@ function rugOf({ kind, icon, at: [x, z], size: [wide, deep] }: Rug, palette: Pal
 }
 
 /** Oak boards, five metres of them, and then again. */
-function boardsOf({ plank, isDark }: Palette): Mesh {
+export function boardsOf({ plank, isDark }: Palette, wide = WIDE, deep = DEEP): Mesh {
   const [canvas, pen] = sheet(1024, 1024);
   const random = dice(71);
   const rows = 20;
@@ -99,36 +100,64 @@ function boardsOf({ plank, isDark }: Palette): Mesh {
       pen.globalAlpha = 1;
     }
   }
-  return lie(canvas, WIDE, DEEP, false);
+  return lie(canvas, wide, deep, false);
 }
 
-/** Windows down to the floor. Behind them lies the city. */
-function windowsOf({ ink, plaster, isDark }: Palette): Group {
-  const [frame, paint] = [matte(ink, 0.5), matte(plaster, 0.95)];
-  const glass = new MeshStandardMaterial({
+/** The wall to the core: glass along the stairs, a door to them, and the lift. */
+function windowsOf({ ink, plaster, good, isDark }: Palette): Group {
+  const [frame, paint, exit] = [matte(ink, 0.5), matte(plaster, 0.95), lit(good, 1)];
+  const glass = new MeshLambertMaterial({
     color: isDark ? '#5d86a6' : '#bfe3f0',
     transparent: true,
     opacity: 0.22,
-    roughness: 0.08,
     depthWrite: false,
   });
+  const [open, shut] = [STAIR_DOOR.z - STAIR_DOOR.half, STAIR_DOOR.z + STAIR_DOOR.half];
+  const pane = (from: number, to: number) =>
+    box([0.05, 3.2, to - from], glass, [-10.1, 1.8, (from + to) / 2], 0.01);
+  const post = (z: number) => box([0.14, 3.3, 0.09], frame, [-10.1, 1.75, z], 0.02);
+  const doorway = LIFT.z - 0.95;
   return bake(
     group(
-      box([0.22, 0.22, DEEP], paint, [-10.1, 0.11, 0]),
-      box([0.24, 0.3, DEEP], paint, [-10.1, 3.55, 0]),
-      ...[-6.95, 6.95].map((z) => box([0.24, 3.7, 0.4], paint, [-10.1, 1.85, z])),
-      ...WINDOWS.map((z) => box([0.05, 3.2, 3.05], glass, [-10.1, 1.8, z], 0.01)),
-      ...[-6.3, -3.17, -0.02, 3.13, 6.26].map((z) =>
-        box([0.14, 3.25, 0.09], frame, [-10.1, 1.8, z], 0.02),
+      ...[
+        [-DEEP / 2, open],
+        [shut, doorway],
+        [LIFT.z + 0.95, DEEP / 2],
+      ].map(([from, to]) =>
+        box([0.22, 0.12, to! - from!], paint, [-10.1, 0.06, (from! + to!) / 2], 0.01),
       ),
-      box([0.12, 0.07, 12.6], frame, [-10.1, 2.75, 0], 0.02),
+      box([0.24, 0.5, DEEP], paint, [-10.1, 3.65, 0]),
+      ...[-6.95, 6.95].map((z) => box([0.24, 3.7, 0.4], paint, [-10.1, 1.85, z])),
+      ...[
+        [shut, -1.9],
+        [-1.9, 0.1],
+        [0.1, 1.9],
+      ].flatMap(([from, to]) => [pane(from!, to!), post(from!), post(to!)]),
+      box([0.16, 0.1, 2 * STAIR_DOOR.half], frame, [-10.1, 2.4, STAIR_DOOR.z], 0.02),
+      box([0.05, 0.95, 2 * STAIR_DOOR.half], glass, [-10.1, 2.9, STAIR_DOOR.z], 0.01),
+      box([0.06, 0.2, 0.5], exit, [-9.95, 2.62, STAIR_DOOR.z], 0.03),
+      // Behind these parts of the wall are pipes and cables.
+      ...[
+        [-6.95, open],
+        [1.95, doorway],
+        [LIFT.z + 0.95, 6.95],
+      ].map(([from, to]) =>
+        box([0.22, 3.6, to! - from!], paint, [-10.1, 1.8, (from! + to!) / 2], 0.01),
+      ),
+      // The frame of the lift. Its doors move.
+      ...[-0.87, 0.87].map((side) =>
+        box([0.34, 2.7, 0.16], frame, [-10.1, 1.35, LIFT.z + side], 0.02),
+      ),
+      box([0.34, 0.95, 1.9], frame, [-10.1, 2.97, LIFT.z], 0.02),
+      box([0.38, 0.12, 0.5], exit, [-10.1, 2.68, LIFT.z], 0.03),
     ),
   );
 }
 
-export function createHall(palette: Palette) {
+/** The floors above the lobby have carpets for the work. */
+export function createHall(palette: Palette, isLobby: boolean) {
   const { white, plaster, wood, stone } = palette;
-  const [paint, trim, slab] = [matte(plaster, 0.95), matte(wood, 0.8), matte(stone, 0.95)];
+  const [paint, trim] = [matte(plaster, 0.95), matte(wood, 0.8)];
   const slats = Array.from({ length: 9 }, (_, i) =>
     box([0.1, 3.1, 0.06], trim, [4 + i * 0.09 - 0.36, 1.75, -6.96], 0.015),
   );
@@ -140,24 +169,33 @@ export function createHall(palette: Palette) {
       ...slats,
     ),
   );
-  const left = windowsOf(palette);
+  const steel = matte(palette.metal, 0.3);
+  const doors = [-1, 1].map((side) =>
+    box([0.12, 2.45, 0.8], steel, [-10.1, 1.25, LIFT.z + side * 0.4], 0.02),
+  );
+  const left = group(windowsOf(palette), ...doors);
   const floor = boardsOf(palette);
   floor.position.y = 0.002;
   const root = group(
     box([20.6, 0.5, 14.6], matte(stone, 0.95), [0, -0.255, 0], 0.08),
     floor,
-    ...RUGS.map((rug) => rugOf(rug, palette)),
-    ...[8.2, 9.6, 11].map((z) => box([2.6, 0.12, 1.05], slab, [1.7, -0.19, z], 0.04)),
+    ...(isLobby ? [] : RUGS.map((rug) => rugOf(rug, palette))),
     back,
     left,
   );
   return {
     root,
     left,
-    /** A wall between the visitor and the room steps aside. */
-    tick: (eyeX: number, eyeZ: number, isHouse: boolean): void => {
-      back.visible = isHouse || eyeZ > -7;
-      left.visible = isHouse || eyeX > -10;
+    /** 1 for a lift that stands open. */
+    openLift: (share: number): void => {
+      doors.forEach((door, i) => {
+        door.position.z = LIFT.z + (i ? 1 : -1) * (0.4 + share * 0.72);
+      });
+    },
+    /** A wall between a camera in the air and the room steps aside. */
+    tick: (eyeX: number, eyeZ: number, isOnFoot: boolean): void => {
+      back.visible = isOnFoot || eyeZ > -7;
+      left.visible = isOnFoot || eyeX > -10;
     },
   };
 }

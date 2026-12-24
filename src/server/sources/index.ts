@@ -6,7 +6,7 @@ import { createCodex } from './codex.ts';
 import { createCopilot } from './copilot.ts';
 import { createGemini } from './gemini.ts';
 import { createOpenCode } from './opencode.ts';
-import type { Source } from './source.ts';
+import type { Found, Source } from './source.ts';
 
 /** A reader that stumbles must not take the others down with it. */
 function careful(source: Source): Source {
@@ -28,17 +28,31 @@ function careful(source: Source): Source {
 
 const isOver = (state: State): boolean => state === 'done' || state === 'stopped';
 
-/** Claude Code under every account of this computer, also those that are added later. */
+/** A reader for every account of a tool, also for those that are added later. */
+function forAccounts(homes: () => string[], make: (home: string) => Source) {
+  const sources = new Map<string, Source>();
+  return (now: number): Found[][] =>
+    homes().map((home) => {
+      const source = sources.get(home) ?? make(home);
+      sources.set(home, source);
+      return source.poll(now);
+    });
+}
+
+function createAllCodex({ accounts }: Desk): Source {
+  const look = forAccounts(() => accounts.homes('codex'), createCodex);
+  return { tool: 'codex', poll: (now) => look(now).flat() };
+}
+
 function createAllClaude({ runner, accounts }: Desk): Source {
-  const homes = new Map<string, Source>();
+  const look = forAccounts(
+    () => accounts.homes('claude'),
+    (home) => createClaude(home, (id) => runner.isKept(id)),
+  );
   return {
     tool: 'claude',
     poll: (now) => {
-      const all = accounts.homes().map((home) => {
-        const source = homes.get(home) ?? createClaude(home, (id) => runner.isKept(id));
-        homes.set(home, source);
-        return source.poll(now);
-      });
+      const all = look(now);
       // Every account shows its last session when it is quiet. One quiet account is enough.
       const busy = all.filter((found) =>
         found.some(({ state, sessionId }) => !isOver(state) || runner.isKept(sessionId) !== null),
@@ -49,6 +63,10 @@ function createAllClaude({ runner, accounts }: Desk): Source {
 }
 
 export const createSources = (desk: Desk): Source[] =>
-  [createAllClaude(desk), createCodex(), createCopilot(), createGemini(), createOpenCode()].map(
-    careful,
-  );
+  [
+    createAllClaude(desk),
+    createAllCodex(desk),
+    createCopilot(),
+    createGemini(),
+    createOpenCode(),
+  ].map(careful);

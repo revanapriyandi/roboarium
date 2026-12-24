@@ -1,6 +1,6 @@
 // A room with made-up agents, for looking around, for screenshots, and for working on Roboarium.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -8,10 +8,14 @@ import type { Tool } from '../../shared/types.ts';
 import { Desk } from '../control/desk.ts';
 import { answerHook } from '../control/hooks.ts';
 import { Runner, type Task } from '../control/runner.ts';
+import type { Pass } from '../share/pass.ts';
 import { createClaude } from '../sources/claude.ts';
 import type { Source } from '../sources/source.ts';
 import { Player } from './player.ts';
 import { FORECAST, HELPERS, type Part, PERMIT, QUESTION } from './script.ts';
+
+/** Nobody has this card, and nobody lives next door. */
+export const DEMO_PASS: Pass = { building: 'RB-DEMO-0001', guests: [], neighbours: 3 };
 
 class DemoRunner extends Runner {
   private readonly begin: (task: Task) => string;
@@ -57,6 +61,14 @@ function prepare(folder: string, parts: Part[]): void {
   }
 }
 
+const recruited = (folder: string): string[] => {
+  try {
+    return readdirSync(join(folder, '.claude', 'agents')).map((file) => file.replace('.md', ''));
+  } catch {
+    return [];
+  }
+};
+
 export function startDemo(): { desk: Desk; sources: Source[] } {
   const home = mkdtempSync(join(tmpdir(), 'roboarium-demo-'));
   process.on('exit', () => rmSync(home, { recursive: true, force: true }));
@@ -78,12 +90,31 @@ export function startDemo(): { desk: Desk; sources: Source[] } {
     return new Player(join(home, 'projects', 'demo', `${id}.jsonl`), cwd, id);
   };
 
+  /** A helper with a role of its own, as Claude Code would start it. */
+  const joinTeam = (cwd: string, lead: string, role: string, i: number): void => {
+    const part: Part = {
+      ...HELPERS[i % HELPERS.length]!,
+      id: `${lead.slice(0, 6)}${i}`,
+      name: role,
+    };
+    prepare(cwd, [part]);
+    const file = join(home, 'projects', 'demo', lead, 'subagents', `agent-${part.id}.jsonl`);
+    const player = new Player(file, cwd, lead, part.id);
+    const about = { description: role, agentType: role, isBuiltIn: false };
+    writeFileSync(file.replace('.jsonl', '.meta.json'), JSON.stringify(about));
+    void player.play(desk, part);
+  };
+
   const extra = (task: Task): string => {
     const id = task.resume && !task.resume.isCopy ? task.resume.id : randomUUID();
     tools.set(id, task.tool);
     const part: Part = { ...HELPERS[1]!, id, name: task.text, brief: task.text };
     prepare(task.cwd, [part]);
-    void open(task.text.slice(0, 40), task.cwd, id).play(desk, part, 1);
+    const title = task.text.split('\n')[0]!.slice(0, 40);
+    void open(title, task.cwd, id).play(desk, part, 1);
+    for (const [i, role] of recruited(task.cwd).entries()) {
+      setTimeout(() => joinTeam(task.cwd, id, role, i), 1200 * (i + 1));
+    }
     return id;
   };
   const desk: Desk = new DemoDesk(new DemoRunner(extra));
@@ -96,7 +127,14 @@ export function startDemo(): { desk: Desk; sources: Source[] } {
   for (const [i, part] of HELPERS.entries()) {
     const file = join(helpers, `agent-${part.id}.jsonl`);
     const player = new Player(file, shop, lead, part.id);
-    writeFileSync(file.replace('.jsonl', '.meta.json'), JSON.stringify({ description: part.name }));
+    writeFileSync(
+      file.replace('.jsonl', '.meta.json'),
+      JSON.stringify({
+        description: part.name,
+        agentType: part.role ?? 'general-purpose',
+        isBuiltIn: !part.role,
+      }),
+    );
     setTimeout(() => void player.play(desk, part), i * 1500);
   }
 

@@ -26,7 +26,7 @@ export function withoutHome<T>(value: T, home = homedir()): T {
 }
 
 export function shareableRoom(room: Room, home = homedir()): Room {
-  const { agents, alerts, bricks, projects, isDemo } = room;
+  const { agents, alerts, bricks, projects, building, isDemo, forecast } = room;
   const watched: Room = {
     agents: agents.map(({ account: _, permit, ...agent }) => ({
       ...agent,
@@ -40,6 +40,8 @@ export function shareableRoom(room: Room, home = homedir()): Room {
     starters: [],
     isConnected: false,
     isDemo,
+    building,
+    forecast,
     isWatchOnly: true,
   };
   return withoutHome(watched, home);

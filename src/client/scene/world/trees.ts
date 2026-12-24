@@ -8,7 +8,7 @@ import {
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   Quaternion,
   Vector3,
 } from 'three';
@@ -40,7 +40,7 @@ function woodOf(spots: Point[], crown: ReturnType<typeof leafy>, climate: Climat
   crown.computeVertexNormals();
   const leaves = new InstancedMesh(
     crown,
-    new MeshStandardMaterial({ roughness: 0.95, flatShading: true }),
+    new MeshLambertMaterial({ flatShading: true }),
     spots.length,
   );
   const stems = new InstancedMesh(

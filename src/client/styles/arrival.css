@@ -1,0 +1,146 @@
+/* Over the living city, as a window that opens on it. */
+.arrival {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  width: min(27rem, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 9rem);
+  overflow-y: auto;
+  padding: 28px 26px 24px;
+  border-radius: 22px;
+  background: rgb(18 26 29 / 92%);
+  box-shadow: var(--lifted);
+  text-align: center;
+  translate: -50% -50%;
+  animation: arrive 0.7s var(--spring) backwards;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.96);
+  }
+}
+
+.arrival h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.arrival p {
+  text-wrap: balance;
+}
+
+/* A phone on its side: as high as it can be below the bar. */
+@media (height < 520px) {
+  .arrival {
+    top: calc(50% + 28px);
+    max-height: calc(100dvh - 5rem);
+    padding-block: 18px 16px;
+  }
+}
+
+.arrival small {
+  color: var(--soft);
+}
+
+.arrival form,
+.dialog form:has(.card) {
+  display: grid;
+  gap: 13px;
+  width: 100%;
+  text-align: start;
+}
+
+.sign-ways {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  margin-block: 6px;
+}
+
+/* Google asks for a light ground under its sign. */
+.sign-way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 50px;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #16211e;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 0.28s var(--spring);
+}
+
+.sign-way:hover {
+  transform: scale(1.02);
+}
+
+.command {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 13px;
+  border-radius: 13px;
+  background: var(--sunk);
+  text-align: start;
+}
+
+.command code {
+  font:
+    0.8rem/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.waiting::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--action);
+  content: '';
+  animation: waiting-dot 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes waiting-dot {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.pair-facts {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+}
+
+.pair-facts li {
+  display: flex;
+  gap: 11px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.pair-facts .icon {
+  margin-top: 1px;
+  color: var(--action);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival,
+  .waiting::before {
+    animation: none;
+  }
+}

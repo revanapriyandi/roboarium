@@ -26,7 +26,9 @@ export function MessageForm({ agent, accounts, onStarted, onConnect }: Props) {
   const { id, reach, tool, parentId, isStopping } = agent;
   const isResume = reach.message === 'resume';
   const canChoose = isResume && tool === 'claude' && !parentId;
-  const usable = accounts.filter((one) => one.isReady || one.id === agent.account);
+  const usable = accounts.filter(
+    (one) => one.tool === tool && (one.isReady || one.id === agent.account),
+  );
   const isTakeOver = canChoose && account !== agent.account && Boolean(account);
 
   const send = async (event: FormEvent): Promise<void> => {

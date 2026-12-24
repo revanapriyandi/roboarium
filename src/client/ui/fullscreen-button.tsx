@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useLanguage } from '../i18n/language.tsx';
-import { IconButton } from './icon-button.tsx';
+import { MenuItem } from './menu.tsx';
 
 /** Phones of Apple cannot do this for a page, so there the button is left out. */
 export function FullscreenButton() {
@@ -16,7 +16,7 @@ export function FullscreenButton() {
   const toggle = (): Promise<void> =>
     isFull ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   return (
-    <IconButton
+    <MenuItem
       icon={isFull ? 'shrink' : 'expand'}
       label={t(isFull ? 'bar.shrink' : 'bar.expand')}
       onClick={() => void toggle().catch(() => undefined)}

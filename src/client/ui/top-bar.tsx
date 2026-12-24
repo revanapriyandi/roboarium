@@ -1,73 +1,120 @@
-import type { Room } from '../../shared/types.ts';
+import type { Forecast, Room } from '../../shared/types.ts';
 import { isRelay } from '../data/watch.ts';
 import { useLanguage } from '../i18n/language.tsx';
+import type { DialogName } from './dialogs/dialogs.tsx';
 import { FullscreenButton } from './fullscreen-button.tsx';
+import { Icon } from './icon.tsx';
 import { IconButton } from './icon-button.tsx';
+import { Menu, MenuItem } from './menu.tsx';
+import { Select } from './select.tsx';
+import type { ViewName } from '../scene/options.ts';
+import { WeatherChip } from './weather-chip.tsx';
 
-export type DialogName = 'task' | 'connect' | 'accounts';
+const VIEWS = { body: 'walk', eyes: 'eye', air: 'fly' } as const;
 
 interface Props {
   room: Room;
+  forecast: Forecast | undefined;
   project: string;
   isDark: boolean;
-  isWalking: boolean;
+  view: ViewName;
   onProject: (path: string) => void;
   onTheme: () => void;
-  onWalk: () => void;
+  onView: () => void;
   onOpen: (dialog: DialogName) => void;
+  /** Who is signed in, on a hosted Roboarium. */
+  member: string | undefined;
 }
 
 export function TopBar(props: Props) {
-  const { room, project, isDark, isWalking, onProject, onTheme, onWalk, onOpen } = props;
-  const { t, toggle } = useLanguage();
+  const { room, project, isDark, view, onProject, onTheme, onView, onOpen, member } = props;
+  const { t, notices, toggle } = useLanguage();
   const { projects, isConnected, isDemo } = room;
   return (
     <header className="top-bar">
       <div className="brand">
-        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <img src="/favicon.svg" alt="" width="26" height="26" />
         <h1>Roboarium</h1>
         {projects.length > 1 && (
-          <select
-            aria-label={t('bar.project')}
+          <Select
+            isBare
+            label={t('bar.project')}
             value={project}
-            onChange={({ target }) => onProject(target.value)}
-          >
-            <option value="">{t('bar.allProjects')}</option>
-            {projects.map(({ path, name }) => (
-              <option key={path} value={path}>
-                {name}
-              </option>
-            ))}
-          </select>
+            choices={[
+              { value: '', label: t('bar.allProjects') },
+              ...projects.map(({ path, name }) => ({ value: path, label: name })),
+            ]}
+            onChange={onProject}
+          />
         )}
-        {isRelay && <span className="demo-note">{t('watch.only')}</span>}
-        {isDemo && !isRelay && <span className="demo-note">{t('bar.demo')}</span>}
+        {isRelay && <span className="chip is-watching">{t('watch.only')}</span>}
+        {isDemo && !isRelay && (
+          <span className="chip" title={t('bar.demo')}>
+            Demo
+          </span>
+        )}
       </div>
       <nav className="tools" aria-label="Roboarium">
         <IconButton icon="home" label={t('bar.home')} onClick={() => onProject(project)} />
-        <IconButton icon="walk" label={t('bar.walk')} aria-pressed={isWalking} onClick={onWalk} />
-        <FullscreenButton />
-        {!isRelay && (
-          <>
-            <IconButton
-              icon={isConnected ? 'plug' : 'unplug'}
-              label={t('bar.connect')}
-              onClick={() => onOpen('connect')}
-            />
-            <IconButton
-              icon="account"
-              label={t('bar.accounts')}
-              onClick={() => onOpen('accounts')}
-            />
-          </>
-        )}
-        <IconButton icon="language" label={t('bar.language')} onClick={toggle} />
         <IconButton
-          icon={isDark ? 'sun' : 'moon'}
-          label={t(isDark ? 'bar.light' : 'bar.dark')}
-          onClick={onTheme}
-        />
+          icon={VIEWS[view]}
+          label={`${t('bar.view')}: ${t(`view.${view}`)}`}
+          className="with-label"
+          onClick={onView}
+        >
+          {t(`view.${view}`)}
+        </IconButton>
+        <Menu>
+          {room.building && (
+            <MenuItem
+              icon="card"
+              label={t('bar.access')}
+              shortcut="K"
+              onClick={() => onOpen('access')}
+            />
+          )}
+          {member && <MenuItem icon="account" label={member} onClick={() => onOpen('me')} />}
+          {!isRelay && (
+            <>
+              <MenuItem
+                icon={isConnected ? 'plug' : 'unplug'}
+                label={t('bar.connect')}
+                onClick={() => onOpen('connect')}
+              />
+              <MenuItem
+                icon="account"
+                label={t('bar.accounts')}
+                onClick={() => onOpen('accounts')}
+              />
+            </>
+          )}
+          <FullscreenButton />
+          <MenuItem
+            icon={isDark ? 'sun' : 'moon'}
+            label={t(isDark ? 'bar.light' : 'bar.dark')}
+            shortcut="T"
+            onClick={onTheme}
+          />
+          <MenuItem icon="language" label={t('bar.language')} onClick={toggle} />
+          <MenuItem
+            icon="settings"
+            label={t('comfort.title')}
+            shortcut="O"
+            onClick={() => onOpen('comfort')}
+          />
+          <MenuItem
+            icon="help"
+            label={t('keys.title')}
+            shortcut="?"
+            onClick={() => onOpen('keys')}
+          />
+          <a className="menu-item" href="/privacy" target="_blank">
+            <Icon name="lock" />
+            <span>{notices.privacy.title}</span>
+          </a>
+        </Menu>
       </nav>
+      <WeatherChip forecast={props.forecast} isDark={isDark} />
     </header>
   );
 }

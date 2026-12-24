@@ -16,6 +16,7 @@ const SILENT = 15 * MINUTE;
 interface Helper {
   id: string;
   name: string;
+  role?: string;
   tail: Tail;
   log: AgentLog;
 }
@@ -76,8 +77,9 @@ export class ClaudeSession {
       if (!id || this.helpers.has(id)) continue;
       const about = readJson(path.replace(/\.jsonl$/, '.meta.json'));
       const label: string = about?.description ?? about?.agentType ?? id.slice(0, 6);
+      const role: string | undefined = about?.isBuiltIn === false ? about.agentType : undefined;
       const log = new AgentLog(this.log.cwd);
-      this.helpers.set(id, { id, name: label, tail: new Tail(path), log });
+      this.helpers.set(id, { id, name: label, role, tail: new Tail(path), log });
     }
   }
 
@@ -131,6 +133,7 @@ export class ClaudeSession {
           id: helper.id,
           parentId: this.id,
           name: helper.name,
+          role: helper.role,
           state: how,
           log: helper.log,
         };

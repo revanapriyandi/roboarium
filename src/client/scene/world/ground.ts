@@ -5,6 +5,7 @@ import {
   Group,
   IcosahedronGeometry,
   Mesh,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
@@ -48,7 +49,7 @@ function lie(mesh: Mesh, x: number, y: number, z: number): Mesh {
 export function groundOf(climate: Climate): Group {
   const { hill, water, stone } = climate;
   const root = new Group();
-  const soil = new MeshStandardMaterial({ map: meadowOf(climate), roughness: 1 });
+  const soil = new MeshLambertMaterial({ map: meadowOf(climate) });
   const shine = new MeshStandardMaterial({ color: water, roughness: 0.12, metalness: 0.15 });
   root.add(
     lie(new Mesh(new CircleGeometry(RADIUS, 64), soil), 0, LEVEL, 0),
@@ -61,7 +62,7 @@ export function groundOf(climate: Climate): Group {
     lie(new Mesh(new CircleGeometry(LAKE.radius, 48), shine), LAKE.x, LEVEL + 0.06, LAKE.z),
   );
   const random = dice(8);
-  const slope = new MeshStandardMaterial({ color: hill, roughness: 1, flatShading: true });
+  const slope = new MeshLambertMaterial({ color: hill, flatShading: true });
   const shape = new IcosahedronGeometry(1, 2);
   for (let i = 0; i < 34; i++) {
     const angle = (i / 34) * Math.PI * 2 + random() * 0.12;

@@ -1,5 +1,8 @@
-// The map of the workshop: where each kind of work is done, and how to get there.
+// The map of a floor: where each kind of work is done, and how to get there.
 import { CatmullRomCurve3, Vector3 } from 'three';
+
+import { SEATS } from './floors.ts';
+import { HALL } from './world/lots.ts';
 
 export interface Spot {
   x: number;
@@ -15,7 +18,9 @@ export type PlaceName = 'desk' | 'read' | 'think' | 'run' | 'rest' | 'front';
 
 const row = (xs: number[], make: (x: number) => Spot): Spot[] => xs.map(make);
 
-/** Desks stand in front of the robots that work at them. */
+/** Offices for those who lead: the middle of each, from the back to the front. */
+export const ROOMS = { x: HALL.halfWide + 3, deep: 4.87, zs: [-4.87, 0, 4.87] };
+/** Desks stand in front of the robots that work at them. First those of the hall. */
 export const DESKS: [x: number, z: number][] = [
   ...[-2.1, 0.9, 3.9].flatMap((z): [number, number][] => [
     [5.3, z],
@@ -25,6 +30,7 @@ export const DESKS: [x: number, z: number][] = [
     [-5, z],
     [-7.25, z],
   ]),
+  ...ROOMS.zs.map((z): [number, number] => [ROOMS.x + 0.7, z + 0.4]),
 ];
 const BEHIND = 0.98;
 
@@ -41,11 +47,26 @@ function atDesk([x, front]: [number, number]): Spot {
   return { x, z, turn: 0, via };
 }
 
+/** Out of the door, along the outer desks, and between two rows of them. */
+function atOffice([x, front]: [number, number], room: number): Spot {
+  const [z, lane, corridor] = [front - BEHIND, [-3.88, -0.88, 2.12][room]!, HALL.halfWide - 0.4];
+  const via: Spot['via'] = [
+    [HALL.halfWide + 0.9, z],
+    [corridor, z],
+    [corridor, lane],
+    [3.7, lane],
+  ];
+  return { x, z, turn: 0, via };
+}
+
 /** Towards the servers or the whiteboard, and a little aside, so that the face can be seen. */
 const TO_WALL = Math.PI - 0.45;
 
 export const PLACES: Record<PlaceName, Spot[]> = {
-  desk: DESKS.map(atDesk),
+  desk: [
+    ...DESKS.slice(0, SEATS).map(atDesk),
+    ...DESKS.slice(SEATS).map((desk, room) => atOffice(desk, room)),
+  ],
   read: row([-7.9, -6.5, -5.1, -3.7], (x) => ({ x, z: -4.9, turn: 0.35, via: [[x, -3.7]] })),
   think: row([-1.5, 0.1, 1.7, 3], (x) => ({ x, z: -4.9, turn: TO_WALL, via: [[x, -3.8]] })),
   run: row([5.2, 6.6, 8, 9.2], (x) => ({
@@ -76,7 +97,8 @@ export const PLACES: Record<PlaceName, Spot[]> = {
 export const TOWER = { radius: 1.75 };
 const PATH = { x: 3.1, z: 2.9 };
 const STEP = Math.PI / 10;
-export const DOOR: Spot = { x: -9.4, z: 2.9, turn: Math.PI / 2, via: [[-5.4, 3]] };
+/** Out of the lift. */
+export const DOOR: Spot = { x: -9.4, z: 3.2, turn: Math.PI / 2, via: [[-5.4, 3]] };
 
 const angleOf = ([x, z]: [number, number]): number => Math.atan2(z / PATH.z, x / PATH.x);
 

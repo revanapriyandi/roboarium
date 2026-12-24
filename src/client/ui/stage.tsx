@@ -1,29 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { Forecast } from '../../shared/types.ts';
+import { crowd } from '../data/crowd.ts';
+import type { Moves } from '../data/use-moves.ts';
 import { useLanguage } from '../i18n/language.tsx';
-import type { Hit } from '../scene/pointer.ts';
-import { createScene, type Stay } from '../scene/scene.ts';
-import type { RoomPart } from '../scene/sites.ts';
+import type { Shown } from '../scene/shown.ts';
+import type { GuardOf, Hit } from '../scene/pointer.ts';
+import type { Comfort } from '../scene/comfort.ts';
+import type { Offer, Stay, ViewName } from '../scene/options.ts';
+import { createScene } from '../scene/scene.ts';
 
 interface Props {
   /** Null until the server has said something. */
-  room: RoomPart | null;
-  /** The project to fly to. `at` changes with every request, also for the same project. */
-  visit: { path: string; at: number };
+  shown: Shown | null;
+  /** The floor to go to. `at` changes with every request, also for the same floor. */
+  visit: { level: number; at: number };
+  /** 1 while the camera goes up, and -1 while it goes down. */
+  lift: number;
   selectedId: string | null;
   isDark: boolean;
-  isWalking: boolean;
+  view: ViewName;
+  comfort: Comfort;
   onPick: (id: string | null) => void;
   onHover: (hit: Hit, x: number, y: number) => void;
   onRoam: () => void;
   onNear: (id: string | null) => void;
+  onGuard: (guard: GuardOf) => void;
+  onLevel: (level: number | null) => void;
+  onOffer: (offer: Offer) => void;
+  onUse: (thing: Exclude<Offer, null>) => void;
+  onBlocked: () => void;
+  moves: Moves;
+  forecast: Forecast | undefined;
+  /** Changes when everybody goes to the meeting room. */
+  gatheredAt: number;
 }
 
 type Scene = ReturnType<typeof createScene>;
 
 /** The canvas. Everything in it can also be reached through the list of agents. */
 export function Stage(props: Props) {
-  const { room, visit, selectedId, isDark, isWalking, onPick, onHover, onRoam, onNear } = props;
+  const { shown, visit, lift, selectedId, isDark, view, comfort } = props;
+  const {
+    onPick,
+    onHover,
+    onRoam,
+    onNear,
+    onGuard,
+    onLevel,
+    onOffer,
+    onUse,
+    onBlocked,
+    moves: { steer, actedAt, jumpedAt, emote },
+    forecast,
+    gatheredAt,
+  } = props;
   const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
   const stay = useRef<Stay | null>(null);
@@ -37,10 +68,16 @@ export function Stage(props: Props) {
         isDark,
         isCalm,
         before: stay.current,
+        crowd,
         onPick,
         onHover,
         onRoam,
         onNear,
+        onGuard,
+        onLevel,
+        onOffer,
+        onUse,
+        onBlocked,
       });
       setScene(made);
       return () => {
@@ -52,15 +89,31 @@ export function Stage(props: Props) {
       setHasFailed(true);
       return undefined;
     }
-  }, [isDark, onPick, onHover, onRoam, onNear]);
+  }, [isDark, onPick, onHover, onRoam, onNear, onGuard, onLevel, onOffer, onUse, onBlocked]);
 
   useEffect(() => {
-    if (room) scene?.show(room);
-  }, [scene, room]);
-  useEffect(() => scene?.walk(isWalking), [scene, isWalking]);
+    if (shown) scene?.show(shown);
+  }, [scene, shown]);
+  useEffect(() => scene?.setComfort(comfort), [scene, comfort]);
+  useEffect(() => scene?.look(view), [scene, view]);
   useEffect(() => {
-    if (visit.at) scene?.visit(visit.path);
+    if (visit.at) scene?.visit(visit.level);
   }, [scene, visit]);
+  useEffect(() => {
+    if (actedAt) scene?.act();
+  }, [scene, actedAt]);
+  useEffect(() => {
+    if (jumpedAt) scene?.jump();
+  }, [scene, jumpedAt]);
+  useEffect(() => {
+    if (gatheredAt) scene?.gather();
+  }, [scene, gatheredAt]);
+  useEffect(() => {
+    if (emote) scene?.emote(emote.name);
+  }, [scene, emote]);
+  useEffect(() => scene?.setForecast(forecast), [scene, forecast]);
+  useEffect(() => scene?.steer(steer.right, steer.ahead), [scene, steer]);
+  useEffect(() => scene?.lift(lift), [scene, lift]);
   useEffect(() => scene?.select(selectedId), [scene, selectedId]);
 
   return (

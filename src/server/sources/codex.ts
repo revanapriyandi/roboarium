@@ -125,6 +125,7 @@ export function createCodex(home = codexHome()): Source {
                 name,
                 state,
                 log,
+                account: home,
               },
             ]
           : [];

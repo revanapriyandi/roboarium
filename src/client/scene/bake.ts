@@ -1,4 +1,4 @@
-import { type BufferGeometry, Group, Mesh, type MeshStandardMaterial } from 'three';
+import { type BufferGeometry, Group, Mesh, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
@@ -7,10 +7,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  */
 export function bake(source: Group): Group {
   source.updateMatrixWorld(true);
-  const byPaint = new Map<MeshStandardMaterial, BufferGeometry[]>();
+  const byPaint = new Map<Material, BufferGeometry[]>();
   source.traverse((one) => {
     if (!(one instanceof Mesh)) return;
-    const { geometry, material, matrixWorld } = one as Mesh<BufferGeometry, MeshStandardMaterial>;
+    const { geometry, material, matrixWorld } = one as Mesh<BufferGeometry, Material>;
     const shape = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     byPaint.set(material, [...(byPaint.get(material) ?? []), shape.applyMatrix4(matrixWorld)]);
     geometry.dispose();

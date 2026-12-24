@@ -3,7 +3,17 @@ export interface Look {
   shell: string;
   accent: string;
   head: 'box' | 'round' | 'screen' | 'egg';
-  top: 'antenna' | 'dish' | 'twins' | 'cap' | 'ears' | 'headset' | 'beanie' | 'crest' | 'helmet';
+  top:
+    | 'antenna'
+    | 'dish'
+    | 'twins'
+    | 'cap'
+    | 'ears'
+    | 'headset'
+    | 'beanie'
+    | 'crest'
+    | 'helmet'
+    | 'officer';
   eyes: 'pills' | 'dots';
 }
 
@@ -35,6 +45,15 @@ export function numberOf(id: string): number {
   for (const letter of id) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619) >>> 0;
   return hash;
 }
+
+/** The guards at the doors look all the same, and like nobody else. */
+export const GUARD: Look = {
+  shell: '#e8eef8',
+  accent: '#2f5fc4',
+  head: 'box',
+  eyes: 'pills',
+  top: 'officer',
+};
 
 /** The one that leads the others wears the yellow helmet of a foreman. */
 export function lookOf(id: string, isLead: boolean): Look {

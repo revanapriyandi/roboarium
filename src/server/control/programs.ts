@@ -1,5 +1,5 @@
 // Finds the programs of the agents, and starts and stops them on every system.
-import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -25,18 +25,49 @@ export function findProgram(name: string): string | null {
   return null;
 }
 
+/** Windows runs .cmd files only through its shell. All arguments are ours, without spaces. */
+function runnable(program: string): { file: string; shell: boolean } {
+  const shell = /\.cmd$/i.test(program);
+  return { file: shell ? `"${program}"` : program, shell };
+}
+
+/** Runs something short, and hands over what it printed, also when it failed. */
+export function ask(
+  program: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  hear: (printed: string, complained: string) => void,
+): void {
+  const { file, shell } = runnable(program);
+  const options = { env, shell, windowsHide: true, timeout: 60_000 };
+  execFile(file, args, options, (_, printed, complained) => hear(printed, complained));
+}
+
+/** Runs something that opens a page in the browser, and waits there for its user. */
+export function open(
+  program: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  onDone: () => void,
+): void {
+  const { file, shell } = runnable(program);
+  const options = { env, shell, windowsHide: true, timeout: 15 * 60_000 };
+  const child = spawn(file, args, { ...options, stdio: 'ignore' });
+  child.on('error', () => undefined);
+  child.on('close', onDone);
+}
+
 /** The task goes in through stdin and never through the command line. */
 export function start(
   program: string,
   args: string[],
   { cwd, env, task }: { cwd: string; env: NodeJS.ProcessEnv; task: string },
 ): ChildProcess {
-  // Windows runs .cmd files only through its shell. All arguments are ours, without spaces.
-  const isScript = /\.cmd$/i.test(program);
-  const child = spawn(isScript ? `"${program}"` : program, args, {
+  const { file, shell } = runnable(program);
+  const child = spawn(file, args, {
     cwd,
     env,
-    shell: isScript,
+    shell,
     windowsHide: true,
     detached: !IS_WINDOWS,
     stdio: ['pipe', 'pipe', 'pipe'],

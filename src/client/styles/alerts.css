@@ -13,8 +13,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 42px;
-  padding: 8px 14px 8px 11px;
+  min-height: 40px;
+  padding: 7px 13px 7px 10px;
   border: 0;
   border-radius: var(--small);
   background: var(--paper);
@@ -38,16 +38,17 @@
   color: var(--on-signal);
 }
 
-@media (width < 720px) {
-  .alerts {
-    width: auto;
-  }
+.alerts li {
+  display: flex;
+  gap: 6px;
+}
 
-  .alerts li:nth-child(n + 3) {
-    display: none;
-  }
+.alert.more {
+  justify-content: center;
+  min-width: 40px;
+  padding: 0 8px;
+}
 
-  .alert {
-    font-size: 0.8rem;
-  }
+.alert.more .icon {
+  color: inherit;
 }

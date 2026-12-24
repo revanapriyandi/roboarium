@@ -21,6 +21,7 @@ export type Emotion =
   | 'happy'
   | 'sad'
   | 'annoyed'
+  | 'furious'
   | 'sleepy';
 
 interface Expression {
@@ -58,6 +59,7 @@ const FACES: Record<Emotion, Expression> = {
   happy: { ...CALM, lid: 0.5, lift: 0.02, mouth: 1, blush: 0.85 },
   sad: { ...CALM, lid: 0.62, brow: 0.55, mouth: -0.95, tear: 1 },
   annoyed: { ...CALM, lid: 0.58, brow: -0.5, lift: -0.02, mouth: -0.5 },
+  furious: { ...CALM, lid: 0.82, brow: -0.72, lift: -0.035, mouth: -0.85, open: 0.45 },
   sleepy: { ...CALM, lid: 0.1, mouth: 0.08 },
 };
 

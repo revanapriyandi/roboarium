@@ -4,6 +4,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   type Object3D,
   SphereGeometry,
@@ -12,11 +13,17 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 export type Vec = [x: number, y: number, z: number];
 
-export const matte = (color: string, roughness = 0.85): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color, roughness });
+/** Rough things need no reflections, and are drawn in a fraction of the time without them. */
+export type Finish = MeshStandardMaterial | MeshLambertMaterial;
+const SHINES = 0.5;
 
-export const lit = (color: string, strength = 1): MeshStandardMaterial =>
-  new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: strength, roughness: 0.4 });
+export const matte = (color: string, roughness = 0.85): Finish =>
+  roughness < SHINES
+    ? new MeshStandardMaterial({ color, roughness })
+    : new MeshLambertMaterial({ color });
+
+export const lit = (color: string, strength = 1): MeshLambertMaterial =>
+  new MeshLambertMaterial({ color, emissive: color, emissiveIntensity: strength });
 
 export function place<T extends Object3D>(one: T, at: Vec, turn = 0): T {
   one.position.set(...at);
@@ -24,7 +31,7 @@ export function place<T extends Object3D>(one: T, at: Vec, turn = 0): T {
   return one;
 }
 
-export function solid(shape: BufferGeometry, paint: MeshStandardMaterial, at: Vec): Mesh {
+export function solid(shape: BufferGeometry, paint: Finish, at: Vec): Mesh {
   const mesh = new Mesh(shape, paint);
   mesh.position.set(...at);
   mesh.castShadow = true;
@@ -33,25 +40,21 @@ export function solid(shape: BufferGeometry, paint: MeshStandardMaterial, at: Ve
 }
 
 /** Small things get simple edges: there are hundreds of them, and nobody sees the difference. */
-export const box = (size: Vec, paint: MeshStandardMaterial, at: Vec, round = 0.05): Mesh => {
+export const box = (size: Vec, paint: Finish, at: Vec, round = 0.05): Mesh => {
   const thin = Math.min(...size);
   const shape = new RoundedBoxGeometry(...size, thin < 0.3 ? 1 : 3, Math.min(round, thin / 2.1));
   return solid(shape, paint, at);
 };
 
-export const tube = (
-  [top, bottom, high]: Vec,
-  paint: MeshStandardMaterial,
-  at: Vec,
-  sides = 28,
-): Mesh => solid(new CylinderGeometry(top, bottom, high, sides), paint, at);
+export const tube = ([top, bottom, high]: Vec, paint: Finish, at: Vec, sides = 28): Mesh =>
+  solid(new CylinderGeometry(top, bottom, high, sides), paint, at);
 
-export const ball = (radius: number, paint: MeshStandardMaterial, at: Vec): Mesh =>
+export const ball = (radius: number, paint: Finish, at: Vec): Mesh =>
   solid(new SphereGeometry(radius, ...(radius < 0.1 ? [10, 8] : [20, 14])), paint, at);
 
 export function group(...parts: Object3D[]): Group {
   const root = new Group();
-  root.add(...parts);
+  if (parts.length) root.add(...parts);
   return root;
 }
 

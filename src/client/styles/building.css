@@ -1,0 +1,112 @@
+/* The buttons of the lift, as on the wall of a cabin. */
+.lift {
+  position: fixed;
+  top: 50%;
+  left: var(--edge);
+  display: grid;
+  justify-items: center;
+  max-height: calc(100dvh - 17rem);
+  min-height: 0;
+  padding: 4px;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  translate: 0 -50%;
+}
+
+.lift .lift-arrow {
+  height: 32px;
+  color: var(--soft);
+  touch-action: none;
+}
+
+.lift ol {
+  display: flex;
+  overflow-y: auto;
+  flex-direction: column-reverse;
+  gap: 3px;
+  min-height: 0;
+  scrollbar-width: none;
+}
+
+.lift li button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--small);
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.lift li button:hover {
+  background: var(--sunk);
+}
+
+.lift li button[aria-current] {
+  background: transparent;
+  color: var(--on-action);
+}
+
+/* The cabin. It slides from one floor to the next. */
+.lift li i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--action);
+}
+
+.lift li b {
+  position: relative;
+}
+
+/* A lamp in the corner. Yellow means here as well: somebody waits for you. */
+.lift li button::after {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  content: none;
+}
+
+.lift li button:not([data-state='quiet'])::after {
+  content: '';
+}
+
+.lift [data-state='working']::after {
+  background: var(--good);
+}
+
+.lift [data-state='trouble']::after {
+  background: var(--bad);
+}
+
+.lift [data-state='asking']::after {
+  background: var(--signal);
+}
+
+/* The name comes out beside the button, where it hides nothing for long. */
+.lift li span {
+  position: fixed;
+  left: 58px;
+  max-width: 14rem;
+  overflow: hidden;
+  padding: 5px 11px;
+  border-radius: var(--small);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.lift li button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}

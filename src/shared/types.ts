@@ -1,4 +1,5 @@
 // What the server tells the room. Both sides import this file, so they cannot disagree.
+import type { Device } from './watch.ts';
 
 /** Where in the workshop something happens. */
 export type Kind = 'write' | 'read' | 'test' | 'run' | 'think' | 'rest';
@@ -84,9 +85,10 @@ export interface Reach {
   why?: 'connect' | 'watchOnly' | 'window';
 }
 
-/** A sign-in of Claude Code, with a settings folder of its own. */
+/** A sign-in of an AI tool, with a folder of its own. Has nothing to do with who may come in. */
 export interface Account {
   id: string;
+  tool: Tool;
   name: string;
   plan?: string;
   isReady: boolean;
@@ -98,6 +100,8 @@ export interface Agent {
   parentId?: string;
   tool: Tool;
   name: string;
+  /** What it was set up for, when its user gave it a role of its own. */
+  role?: string;
   /** The id of the account it runs under. */
   account?: string;
   /** What the service said when the allowance of the account was used up. */
@@ -154,6 +158,21 @@ export interface Project {
   live: number;
 }
 
+/** The weather at one moment. Clouds and rain go from 0 to 1. */
+export interface Hour {
+  at: number;
+  clouds: number;
+  rain: number;
+  degrees: number;
+}
+
+/** Of a real place, and the same for everybody. Whoever made it has to be named. */
+export interface Forecast {
+  source: string;
+  place: string;
+  hours: Hour[];
+}
+
 export interface Room {
   agents: Agent[];
   alerts: Alert[];
@@ -165,6 +184,18 @@ export interface Room {
   /** Which tools can start a new task on this computer. */
   starters: Tool[];
   isDemo: boolean;
+  /** The number on the access card. It proves nothing, and only tells buildings apart. */
+  building: string;
+  /** The devices that may watch from elsewhere. Only the owner sees them. */
+  guests?: Device[];
+  /** Folders in which a new project can be made. Only for the owner. */
+  places?: string[];
+  /** How many other buildings stand around this one. */
+  neighbours?: number;
+  /** Left out without a network. The page has its own weather then. */
+  forecast?: Forecast;
   /** Seen from elsewhere, over a relay. Nothing can be steered from there. */
   isWatchOnly?: boolean;
+  /** From elsewhere as well, but by its owner, who is signed in there. */
+  isMine?: boolean;
 }

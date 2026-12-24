@@ -1,5 +1,18 @@
 import type { Room } from '../../shared/types.ts';
 
+/** Until the first word of the server. */
+export const NOTHING: Room = {
+  agents: [],
+  alerts: [],
+  bricks: [],
+  projects: [],
+  accounts: [],
+  starters: [],
+  isConnected: false,
+  isDemo: false,
+  building: '',
+};
+
 /** Only what belongs to one project, or the room as it is. */
 export function inProject(room: Room, project: string): Room {
   if (!project) return room;

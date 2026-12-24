@@ -1,0 +1,109 @@
+.select-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunk);
+  font-weight: 600;
+}
+
+.select-button:hover {
+  border-color: var(--soft);
+}
+
+.select-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-button .icon {
+  color: var(--soft);
+  transition: transform 0.3s var(--spring);
+}
+
+.select:has(.choices:popover-open) .select-button .icon {
+  transform: rotate(180deg);
+}
+
+.select.is-bare {
+  min-width: 0;
+}
+
+.is-bare .select-button {
+  max-width: 13rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.is-bare .select-button:hover {
+  background: var(--sunk);
+}
+
+.choices {
+  position: fixed;
+  inset: auto;
+  max-width: min(20rem, calc(100vw - 12px));
+  max-height: 17rem;
+  overflow-y: auto;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--large);
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  opacity: 0;
+  transform: scale(0.95, 0.85);
+  transition:
+    opacity 0.15s,
+    transform 0.3s var(--spring),
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+}
+
+.choices:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .choices:popover-open {
+    opacity: 0;
+    transform: scale(0.95, 0.85);
+  }
+}
+
+.choices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.choices:popover-open li {
+  animation: item-in 0.32s calc(var(--i) * 28ms) var(--spring) backwards;
+}
+
+.choices li:is(:hover, :focus) {
+  background: var(--sunk);
+  outline: none;
+}
+
+.choices li:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.choices li[aria-selected='true'] {
+  color: var(--action);
+  font-weight: 650;
+}

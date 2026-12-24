@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 
 import type { Agent, Alert } from '../../shared/types.ts';
 import { useNow } from '../data/use-now.ts';
@@ -14,7 +15,6 @@ const ICONS: Record<Alert['type'], IconName> = {
   loop: 'again',
   silent: 'wait',
 };
-const SHOWN = 4;
 
 interface Props {
   alerts: Alert[];
@@ -22,14 +22,16 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-/** What needs a person, most urgent first. */
+/** What needs a person: the most urgent thing, and the others on request. */
 export function AlertList({ alerts, agents, onSelect }: Props) {
   const { t } = useLanguage();
   const now = useNow();
+  const [isOpen, setIsOpen] = useState(false);
+  const more = alerts.length - 1;
   return (
     <ul className="alerts" aria-live="polite">
       <AnimatePresence initial={false}>
-        {alerts.slice(0, SHOWN).map((alert) => {
+        {alerts.slice(0, isOpen ? undefined : 1).map((alert, i) => {
           const id = alert.agentIds[0]!;
           const name = agents.find((agent) => agent.id === id)?.name ?? '';
           return (
@@ -50,6 +52,17 @@ export function AlertList({ alerts, agents, onSelect }: Props) {
                 <Icon name={ICONS[alert.type]} />
                 <span>{alertText(alert, name, now, t)}</span>
               </button>
+              {i === 0 && more > 0 && (
+                <button
+                  type="button"
+                  className="alert more"
+                  aria-expanded={isOpen}
+                  aria-label={t('alert.more', { count: more })}
+                  onClick={() => setIsOpen(!isOpen)}
+                >
+                  {isOpen ? <Icon name="up" /> : `+${more}`}
+                </button>
+              )}
             </motion.li>
           );
         })}

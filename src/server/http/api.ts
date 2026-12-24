@@ -7,7 +7,9 @@ import type { Desk } from '../control/desk.ts';
 import { answerHook } from '../control/hooks.ts';
 import type { Mode } from '../control/runner.ts';
 import { tidy } from '../log/paths.ts';
+import { createProject, firstTask, toNewProject } from '../projects/create.ts';
 import type { RoomService } from '../room/room.ts';
+import { removeGuest } from '../share/pass.ts';
 import { type createReported, toReport } from '../sources/reported.ts';
 import { readBody, sendJson } from './body.ts';
 import type { Live } from './live.ts';
@@ -36,8 +38,20 @@ function startTask({ room, desk }: ServerContext, body: Record<string, unknown>)
   const cwd = tidy(String(body.cwd ?? ''));
   const { projects } = room.look(Date.now());
   if (!projects.some(({ path }) => path === cwd)) throw new BadRequest('Unknown project');
-  const account = desk.accounts.homes().find((home) => home === body.account);
+  const account = desk.accounts.homes(tool).find((home) => home === body.account);
   return { id: desk.runner.start({ tool, cwd, account, text: textIn(body), mode: modeIn(body) }) };
+}
+
+/** A folder with a team in it, and a lead who begins at once. */
+function newProject({ room, desk }: ServerContext, body: Record<string, unknown>): { id: string } {
+  const tool = body.tool as Tool;
+  if (!desk.runner.starters.includes(tool)) throw new BadRequest('This tool is not installed');
+  const { places = [] } = room.look(Date.now());
+  const project = toNewProject(body, places);
+  const account = desk.accounts.homes(tool).find((home) => home === body.account);
+  const cwd = createProject(project);
+  const text = firstTask(project, tool === 'claude');
+  return { id: desk.runner.start({ tool, cwd, account, text, mode: 'edit' }) };
 }
 
 function act(
@@ -72,15 +86,22 @@ async function post(
   const body = await readBody(request);
   if (path === '/hook') return answerHook(context.desk, body, Date.now());
   if (path === '/api/tasks') return startTask(context, body);
+  if (path === '/api/projects') return newProject(context, body);
   if (path === '/api/connect') {
     context.desk.connect(body.on === true);
     return { isConnected: context.desk.isConnected };
   }
   if (path === '/api/accounts') {
     const { accounts } = context.desk;
-    if (typeof body.name === 'string') return { id: accounts.add(body.name) };
+    if (typeof body.name === 'string') {
+      return { id: accounts.add(body.tool as Tool, body.name) };
+    }
     accounts.signIn(String(body.id));
     return { id: body.id };
+  }
+  if (path === '/api/guests/remove') {
+    if (!removeGuest(String(body.key))) throw new BadRequest('This device is not on the list');
+    return {};
   }
   if (path === '/api/report') {
     const report = toReport(body);

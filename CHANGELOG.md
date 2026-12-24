@@ -6,13 +6,31 @@ All notable changes are listed here, following [Keep a Changelog](https://keepac
 
 ### Added
 
-- An open world with an office for every project, by day and night, and a camera that roams freely.
-- Walking through the world as a person, and talking to the robot next to you.
-- A city with offices, traffic, birds, fireflies, and the time of your own clock.
-- Workshops that close into office buildings from far away, with rain over those in trouble.
-- A steady number of pictures per second on slow devices, without a blurred picture.
+- One building for all your projects: a lobby with a reception, a floor for every project, offices for those who lead, a lift and stairs. The buildings of others stand around it, and are locked.
+- You as a person in it: behind yourself, through your eyes or from the air, with walking, running, jumping and sitting, a stick for phones, and settings for speed, view and graphics.
+- A guard who asks for the access card, stops those who have none, and gets angry at whoever pushes.
+- A meeting room where a new project begins, with a recommended team for it.
 - A robot with a desk of its own for every agent of Claude Code, Codex, Copilot CLI, Gemini CLI and OpenCode.
+- A bar with everybody at work, team by team: who leads, who helps, what they do, and how far they are.
 - Alerts for questions, conflicts, loops, silence and used-up allowances.
 - Steering: messages, permissions, stopping, new tasks, and handing a session to another account.
-- Watching from elsewhere over an encrypted relay, for devices that the owner let in.
+- Several accounts for Claude Code and for Codex, to choose from for every new task.
+- Watching from elsewhere over an encrypted relay, for devices that the owner let in, and who can be put out again.
+- Servers with accounts: signing in with GitHub or Google, a name for the building, and one command that brings a computer in.
+- Meeting others on the street: names, emotes, shaking hands, and a chat with bubbles that also works with a keyboard and a screen reader.
+- What happens to data and the terms of use, at `/privacy` and `/terms`, and next to every step where something is shared.
+- The time of your own clock, and the weather of Jakarta from BMKG.
+- A steady number of pictures per second on slow devices, without a blurred picture.
 - English and Indonesian, light and dark, and a demo.
+
+### Security
+
+- Signing out destroys the key to the building in this browser, so an old link in its history leads no further than the door.
+- An account that is deleted is also overwritten on the disk of the server.
+
+### Fixed
+
+- `Enter` presses the button that has the focus again, and no longer opens the chat instead.
+- Before the first hour of the forecast, the city shows that forecast and not made-up rain.
+- Two computers with the same link no longer push each other out for ever. The older one stops.
+- Accounts are found on Windows also when Claude Code or Codex was installed with npm.

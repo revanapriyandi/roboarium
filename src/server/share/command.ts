@@ -5,7 +5,8 @@ import { createInterface } from 'node:readline/promises';
 import { renderUnicodeCompact } from 'uqr';
 
 import { roboariumHome } from '../control/home.ts';
-import { type Identity, linkOf, writeIdentity } from './identity.ts';
+import { type Identity, knownIdentity, linkOf, writeIdentity } from './identity.ts';
+import { joinBuilding } from './pair.ts';
 import { type Local, share } from './sharing.ts';
 
 /** The Roboarium that runs on this computer already, if there is one. */
@@ -24,26 +25,34 @@ export async function findLocal(): Promise<Local | null> {
   }
 }
 
+/** Only a clear yes is one. */
+async function askOwner(text: string, signal?: AbortSignal): Promise<boolean> {
+  const question = `\n  ${text} [y/N] `;
+  if (!process.stdin.isTTY) {
+    console.log(`${question}\n  Nobody can answer here. Start this in a terminal.`);
+    return false;
+  }
+  const lines = createInterface({ input: process.stdin, output: process.stdout });
+  lines.on('SIGINT', () => process.kill(process.pid, 'SIGINT'));
+  try {
+    return /^y(es)?$/i.test((await lines.question(question, { signal })).trim());
+  } catch {
+    return false;
+  } finally {
+    lines.close();
+  }
+}
+
 /** One question at a time, however many knock. */
 function createPorter(signal: AbortSignal) {
   let last: Promise<unknown> = Promise.resolve();
   const ask = async (name: string, code: string): Promise<boolean> => {
-    const question = `\n  A new device wants to watch: ${name}, code ${code}\n  Let it in only when your own device shows this code. Let in? [y/N] `;
-    if (!process.stdin.isTTY) {
-      console.log(`${question}\n  Nobody can answer here. Start this in a terminal.`);
-      return false;
-    }
-    const lines = createInterface({ input: process.stdin, output: process.stdout });
-    lines.on('SIGINT', () => process.kill(process.pid, 'SIGINT'));
-    try {
-      const isWelcome = /^y(es)?$/i.test((await lines.question(question, { signal })).trim());
-      console.log(isWelcome ? '  Let in.' : '  Stays outside.');
-      return isWelcome;
-    } catch {
-      return false;
-    } finally {
-      lines.close();
-    }
+    const isWelcome = await askOwner(
+      `A new device wants to watch: ${name}, code ${code}\n  Let it in only when your own device shows this code. Let in?`,
+      signal,
+    );
+    console.log(isWelcome ? '  Let in.' : '  Stays outside.');
+    return isWelcome;
   };
   return (name: string, code: string): Promise<boolean> => {
     const answer = last.then(() => ask(name, code));
@@ -52,7 +61,19 @@ function createPorter(signal: AbortSignal) {
   };
 }
 
-export async function connect(local: Local, relay: string, identity: Identity): Promise<void> {
+/** With the secret from the page, this computer moves into the building of an account first. */
+export async function connect(
+  local: Local,
+  relay: string,
+  known: Identity,
+  secret?: string,
+): Promise<void> {
+  let identity = known;
+  if (secret) {
+    identity = await joinBuilding(relay, known, secret, askOwner);
+    writeIdentity(identity);
+    console.log('  Done. Your building opens in the browser now.');
+  }
   const link = linkOf(relay, identity);
   console.log(`
   Watch your agents from anywhere:
@@ -68,13 +89,23 @@ ${renderUnicodeCompact(link).replace(/^/gm, '  ')}
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop.abort());
   let last = '';
+  let { guests } = identity;
   await share(
     {
       local,
       relay,
       identity,
       onKnock: createPorter(stop.signal),
-      onGuests: (guests) => writeIdentity({ ...identity, guests }),
+      onGuests: (all) => {
+        guests = [...all];
+        writeIdentity({ ...identity, guests });
+      },
+      allowed: () => {
+        const now = knownIdentity();
+        // After a new link from elsewhere, or while the file cannot be read, nothing changes here.
+        if (now?.owner === identity.owner) guests = now.guests;
+        return guests;
+      },
       onChange: (state, watching) => {
         const text = {
           here: watching ? `  Watched by ${watching}` : '  Connected. Nobody watches right now.',

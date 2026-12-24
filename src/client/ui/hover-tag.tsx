@@ -9,7 +9,7 @@ export interface Hovered {
   y: number;
 }
 
-/** What is under the mouse: a robot with its work, or a file of the tower. */
+/** What is under the mouse: a robot with its work, a guard, or a file of the tower. */
 export function HoverTag({
   hovered: { hit, x, y },
   agents,
@@ -19,7 +19,8 @@ export function HoverTag({
 }) {
   const { t } = useLanguage();
   if (!hit) return null;
-  const id = 'agentId' in hit ? hit.agentId : hit.brick.agentId;
+  const isGuard = 'guard' in hit;
+  const id = isGuard ? '' : 'agentId' in hit ? hit.agentId : hit.brick.agentId;
   const agent = agents.find((one) => one.id === id);
   const isRight = x > window.innerWidth / 2;
   const style = {
@@ -35,6 +36,14 @@ export function HoverTag({
           {agent && `${agent.name}, `}
           {t('panel.times', { count })}
         </span>
+      </div>
+    );
+  }
+  if (isGuard) {
+    return (
+      <div className="hover-tag" style={style}>
+        <strong>{t('guard.name')}</strong>
+        <span>{t(`guard.${hit.guard}`)}</span>
       </div>
     );
   }
