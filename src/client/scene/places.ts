@@ -41,14 +41,17 @@ function atDesk([x, front]: [number, number]): Spot {
   return { x, z, turn: 0, via };
 }
 
+/** Towards the servers or the whiteboard, and a little aside, so that the face can be seen. */
+const TO_WALL = Math.PI - 0.45;
+
 export const PLACES: Record<PlaceName, Spot[]> = {
   desk: DESKS.map(atDesk),
   read: row([-7.9, -6.5, -5.1, -3.7], (x) => ({ x, z: -4.9, turn: 0.35, via: [[x, -3.7]] })),
-  think: row([-1.5, 0.1, 1.7, 3], (x) => ({ x, z: -4.9, turn: 0.25, via: [[x, -3.8]] })),
+  think: row([-1.5, 0.1, 1.7, 3], (x) => ({ x, z: -4.9, turn: TO_WALL, via: [[x, -3.8]] })),
   run: row([5.2, 6.6, 8, 9.2], (x) => ({
     x,
     z: -4.85,
-    turn: 0.1,
+    turn: TO_WALL,
     via: [
       [x, -4.1],
       [3.7, -4.1],

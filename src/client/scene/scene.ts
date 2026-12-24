@@ -184,3 +184,6 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     },
   };
 }
+
+// While developing: a running world cannot take over new code, so the page starts again.
+import.meta.hot?.accept(() => location.reload());
