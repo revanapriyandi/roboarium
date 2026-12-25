@@ -2,7 +2,7 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.1.4] - 2026-12-25
 
 ### Fixed
 

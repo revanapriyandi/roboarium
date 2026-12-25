@@ -1,6 +1,6 @@
 {
   "name": "roboarium",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "An open 3D world where your coding agents are robots. See what Claude Code, Codex, Copilot, Gemini and OpenCode are doing, and steer them.",
   "keywords": [
     "ai-agents",
