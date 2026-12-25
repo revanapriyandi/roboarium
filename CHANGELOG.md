@@ -2,6 +2,12 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+
+- Keys no longer reach the city before the curtain opens. `B` opened a new project there, while you were left standing on the street.
+
 ## [0.1.3] - 2026-12-25
 
 ### Added

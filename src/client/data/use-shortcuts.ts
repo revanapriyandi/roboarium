@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+import { isBehindCurtain } from '../scene/roam.ts';
+
 /** Where keys write or choose something. */
 const WRITING = 'input, textarea, dialog, [role=listbox]';
 
@@ -11,7 +13,7 @@ export function useShortcuts(shortcuts: Shortcuts): void {
   useEffect(() => {
     const onDown = (event: KeyboardEvent): void => {
       const { code, key, target, repeat, ctrlKey, metaKey, altKey } = event;
-      if (repeat || ctrlKey || metaKey || altKey) return;
+      if (repeat || ctrlKey || metaKey || altKey || isBehindCurtain()) return;
       if (target instanceof Element && target.closest(WRITING)) return;
       const [, row, digit] = /^(Digit|Numpad)(\d)$/.exec(code) ?? [];
       // The question mark is on another key in every country.

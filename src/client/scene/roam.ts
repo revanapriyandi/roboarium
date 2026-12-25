@@ -22,6 +22,9 @@ const KEYS: Record<string, [right: number, ahead: number, up?: number]> = {
 const LIFTING = 9; // metres per second
 /** Places where the same keys write, choose or scroll. */
 export const BUSY = 'input, textarea, dialog, [role=listbox], .panel, .crew';
+/** Before the curtain opens nobody sees what a key would do in the city. */
+export const isBehindCurtain = (): boolean =>
+  document.querySelector('.entrance:not([data-phase="open"])') !== null;
 const UP = new Vector3(0, 1, 0);
 
 /** `canLift` is false for a visitor who walks, and takes the lift instead. */
@@ -37,6 +40,7 @@ export function createRoam(camera: Camera, canLift: () => boolean, onStart: () =
   const onDown = (event: KeyboardEvent): void => {
     isFast = event.shiftKey;
     if (!(event.code in KEYS) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isBehindCurtain()) return;
     if (event.target instanceof Element && event.target.closest(BUSY)) return;
     if (KEYS[event.code]![2] && !canLift()) return;
     event.preventDefault();
