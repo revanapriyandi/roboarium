@@ -4,15 +4,17 @@ import { test } from 'node:test';
 import { besideOf, mannerOf } from './manner.ts';
 import { DESKS, PLACES } from './places.ts';
 
-test('sitting is for the laptop, being close for a look, and everything else for the phone', () => {
-  assert.equal(mannerOf({ isSitting: true, away: 1 }, null), 'laptop');
-  assert.equal(mannerOf({ isSitting: false, away: 2 }, null), 'lean');
-  assert.equal(mannerOf({ isSitting: false, away: Infinity }, 'lean'), 'phone');
+test('sitting is for the laptop, a desk for its computer, and everything else for the phone', () => {
+  assert.equal(mannerOf({ isSitting: true, away: 1, hasDesk: true }, null), 'laptop');
+  assert.equal(mannerOf({ isSitting: false, away: 2, hasDesk: true }, null), 'computer');
+  assert.equal(mannerOf({ isSitting: false, away: 2, hasDesk: false }, null), 'lean');
+  assert.equal(mannerOf({ isSitting: false, away: Infinity, hasDesk: true }, 'computer'), 'phone');
 });
 
 test('at the border it stays as it is', () => {
-  assert.equal(mannerOf({ isSitting: false, away: 3 }, 'lean'), 'lean');
-  assert.equal(mannerOf({ isSitting: false, away: 3 }, 'phone'), 'phone');
+  const between = { isSitting: false, away: 3, hasDesk: false };
+  assert.equal(mannerOf(between, 'lean'), 'lean');
+  assert.equal(mannerOf(between, 'phone'), 'phone');
 });
 
 test('one looks at the screen from the side on which one came', () => {

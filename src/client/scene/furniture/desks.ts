@@ -11,6 +11,9 @@ import { dice } from '../world/dice.ts';
 import type { Furniture } from './furniture.ts';
 import { plantOf } from './plants.ts';
 
+/** The picture on a computer, measured from the middle of its desk, and in metres. */
+export const MONITOR = { y: 1.36, z: 0.145, wide: 1.05, high: (1.05 * 120) / 256 };
+
 /** Whose desk it is, and what its computer is busy with. */
 export interface Occupant {
   name: string;
@@ -73,8 +76,8 @@ export function desksOf(palette: Palette): Desks {
   const tables = bake(group(...hall.map(([x, z], i) => place(tableAt(i), [x, 0, z]))));
 
   const computers = DESKS.map(([x, z], i) => {
-    const screen = createSheet(1.05, [SCREEN_WIDE, SCREEN_HIGH]);
-    screen.mesh.position.set(0, 1.36, 0.145);
+    const screen = createSheet(MONITOR.wide, [SCREEN_WIDE, SCREEN_HIGH]);
+    screen.mesh.position.set(0, MONITOR.y, MONITOR.z);
     screen.mesh.rotation.y = Math.PI;
     // On the back of the screen, for those who look from the front.
     const light = lit(zones.write, 1.2);

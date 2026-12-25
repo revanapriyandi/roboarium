@@ -28,8 +28,8 @@ interface Ground {
   heightAt: (x: number, z: number, now: number) => number;
 }
 
-export function createWalker(isCalm: boolean) {
-  const visitor = createVisitor(isCalm);
+export function createWalker(isCalm: boolean, onStep: (loud: number) => void) {
+  const visitor = createVisitor(isCalm, onStep);
   const at = visitor.root.position;
   const [way, before] = [new Vector3(), new Vector3()];
   let goal: Vector3 | null = null;
@@ -88,6 +88,8 @@ export function createWalker(isCalm: boolean) {
     root: visitor.root,
     at,
     hold: visitor.hold,
+    wear: visitor.wear,
+    screen: visitor.screen,
     isSitting: (): boolean => seat !== null,
     /** On the way to a point, and not there yet. */
     isGoing: (): boolean => goal !== null,

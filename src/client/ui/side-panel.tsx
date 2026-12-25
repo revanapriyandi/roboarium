@@ -10,6 +10,7 @@ interface Props {
   room: Room;
   agent: Agent | undefined;
   manner: Manner | null;
+  isOnScreen: boolean;
   /** A new project comes before everybody who works already. */
   meeting: Meeting | null;
   onMeeting: (meeting: Meeting | null) => void;
@@ -19,7 +20,7 @@ interface Props {
 
 /** What covers one side of the world: an agent, or the plan of a new project. */
 export function SidePanel(props: Props) {
-  const { room, agent, manner, meeting, onMeeting, onSelect, onConnect } = props;
+  const { room, agent, manner, isOnScreen, meeting, onMeeting, onSelect, onConnect } = props;
   return (
     <AnimatePresence>
       {meeting && (
@@ -40,6 +41,7 @@ export function SidePanel(props: Props) {
           agent={agent}
           accounts={room.accounts}
           manner={manner}
+          isOnScreen={isOnScreen}
           onClose={() => onSelect(null)}
           onSelect={onSelect}
           onConnect={onConnect}

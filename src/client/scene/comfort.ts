@@ -10,6 +10,8 @@ export interface Comfort {
   lens: number;
   /** Metres from the visitor to the camera behind them. */
   back: number;
+  /** Of all sounds, from 0 to 1. */
+  volume: number;
   isInverted: boolean;
   /** The picture goes up and down with every step. */
   hasBob: boolean;
@@ -21,6 +23,7 @@ export const USUAL: Comfort = {
   mouse: 1,
   lens: 60,
   back: 3.2,
+  volume: 0.6,
   isInverted: false,
   hasBob: false,
   graphics: 'auto',
@@ -31,6 +34,7 @@ export const LIMITS = {
   mouse: { min: 0.2, max: 2.5, step: 0.1 },
   lens: { min: 45, max: 85, step: 1 },
   back: { min: 1.6, max: 5.5, step: 0.1 },
+  volume: { min: 0, max: 1, step: 0.05 },
 } as const;
 
 const PLACE = 'roboarium-comfort';

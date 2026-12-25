@@ -40,7 +40,13 @@ export interface Moves {
 
 type Clip = 'Idle' | 'Walk' | 'Run';
 
-export function createGait(model: Object3D, clips: AnimationClip[], isCalm: boolean) {
+/** `onStep` hears every foot that comes down, and how hard, from 0 to 1. */
+export function createGait(
+  model: Object3D,
+  clips: AnimationClip[],
+  isCalm: boolean,
+  onStep?: (loud: number) => void,
+) {
   const mixer = new AnimationMixer(model);
   const limbs = createLimbs(model);
   const gadgets = createGadgets(model, limbs);
@@ -71,9 +77,10 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
   };
 
   let [moving, running, sitting, jumping, lean, seatAt] = [0, 0, 0, 0, 0, 0.45];
+  let isFlying = false;
   let [bend, still, time, gesture, step, height] = [0, 0, 0, 0, 0, 0];
 
-  return (passed: number, moves: Moves): void => {
+  const tick = (passed: number, moves: Moves): void => {
     const { speed, turning, seat, flight, landed, emote, manner } = moves;
     const glide = (now: number, wish: number, rate: number): number =>
       now + (wish - now) * (isCalm ? 1 : ease(rate, passed));
@@ -88,7 +95,11 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
 
     // Both clips are always at the same foot, and one step is as long as the way that was gone.
     const [short, long] = [PACE.Walk * walkTime, PACE.Run * runTime];
+    const foot = Math.floor(step * 2);
     step = (step + (speed * passed) / (short + (long - short) * running)) % 1;
+    if (Math.floor(step * 2) !== foot && flight === null) onStep?.(0.45 + running * 0.4);
+    if (isFlying && flight === null) onStep?.(1);
+    isFlying = flight !== null;
     [walk.time, run.time] = [step * walkTime, step * runTime];
     const legs = moving * (1 - jumping * 0.6);
     idle.setEffectiveWeight(1 - legs);
@@ -139,4 +150,5 @@ export function createGait(model: Object3D, clips: AnimationClip[], isCalm: bool
     model.position.set(away.x, height * stand - sitting * seated, away.z);
     gadgets.hold(seatAt);
   };
+  return { tick, screen: gadgets.screen };
 }

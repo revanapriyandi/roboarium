@@ -1,6 +1,7 @@
 import type { ProviderId } from '../../../shared/account.ts';
-import { members } from '../../data/members.ts';
+import { members, SIGNED } from '../../data/members.ts';
 import { useLanguage } from '../../i18n/language.tsx';
+import { Mascot } from '../mascot.tsx';
 import { NoticeLinks } from '../notice-links.tsx';
 import { Mark } from './marks.tsx';
 
@@ -12,7 +13,7 @@ export function SignIn({ providers }: { providers: ProviderId[] }) {
   const hasFailed = new URLSearchParams(location.search).get('sign-in') === 'failed';
   return (
     <>
-      <img src="/favicon.svg" alt="" width="58" height="58" />
+      <Mascot size={66} />
       <h2>{t('sign.title')}</h2>
       <p>{t('sign.text')}</p>
       <small className="notice-links">
@@ -21,7 +22,12 @@ export function SignIn({ providers }: { providers: ProviderId[] }) {
       {hasFailed && <p role="alert">{t('sign.failed')}</p>}
       <div className="sign-ways">
         {providers.map((provider) => (
-          <a key={provider} className="sign-way" href={members.signInAt(provider)}>
+          <a
+            key={provider}
+            className="sign-way"
+            href={members.signInAt(provider)}
+            onClick={() => sessionStorage.setItem(SIGNED, provider)}
+          >
             <Mark provider={provider} />
             {t('sign.with', { name: NAMES[provider] })}
           </a>

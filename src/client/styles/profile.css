@@ -1,0 +1,66 @@
+.profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 20px;
+  width: 100%;
+  text-align: start;
+}
+
+.profile > div {
+  display: grid;
+  gap: 13px;
+}
+
+.profile > small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+}
+
+.figure {
+  fill: none;
+  border-radius: 20px;
+  background: var(--sunk);
+}
+
+.figure path:first-child {
+  transition: fill 0.35s;
+}
+
+.shirts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shirts legend {
+  margin-bottom: 7px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.shirts button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 22%);
+  border-radius: 50%;
+  transition: transform 0.28s var(--spring);
+}
+
+.shirts button[aria-pressed='true'] {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+  transform: scale(1.1);
+}
+
+.me {
+  display: grid;
+  gap: 13px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}

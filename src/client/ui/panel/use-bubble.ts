@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from 'react';
 import { nav } from '../../data/nav.ts';
 
 /** Between the bubble and the robot, and between the bubble and what stands at the edges. */
-const GAP = 64;
+const [GAP, TIGHT] = [64, 34];
 /** Pictures without a change. */
 const RESTED = 15;
 const EDGE = { side: 14, top: 84, bottom: 92 };
@@ -23,15 +23,16 @@ export function useBubble(bubble: RefObject<HTMLElement | null>, isOn: boolean):
       if (!one) return;
       const { offsetWidth: wide, offsetHeight: high } = one;
       const { innerWidth, innerHeight } = window;
+      const gap = innerWidth < 1100 ? TIGHT : GAP;
       const [above, below] = innerHeight < LOW ? [12, 12] : [EDGE.top, EDGE.bottom];
       // The visitor stands in the middle of the picture, so it goes to the other side of the robot.
       // Once the camera has come to rest it stays there, and does not jump back and forth.
       rest = Math.abs(x - last) < 0.3 ? rest + 1 : 0;
       last = x;
       if (rest < RESTED) isLeft = x < innerWidth / 2 - 12;
-      if (x + GAP + wide > innerWidth - EDGE.side) isLeft = x - GAP - wide > EDGE.side || isLeft;
-      else if (x - GAP - wide < EDGE.side) isLeft = false;
-      const left = isLeft ? x - GAP - wide : x + GAP;
+      if (x + gap + wide > innerWidth - EDGE.side) isLeft = x - gap - wide > EDGE.side || isLeft;
+      else if (x - gap - wide < EDGE.side) isLeft = false;
+      const left = isLeft ? x - gap - wide : x + gap;
       const most = { x: innerWidth - wide - EDGE.side, y: innerHeight - high - below };
       const at = Math.max(Math.min(left, most.x), EDGE.side);
       const top = Math.max(Math.min(y - high * 0.35, most.y), above);

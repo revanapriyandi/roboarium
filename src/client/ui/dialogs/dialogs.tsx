@@ -1,5 +1,6 @@
 import type { Me } from '../../../shared/account.ts';
 import type { Room } from '../../../shared/types.ts';
+import type { Profile } from '../../data/profile.ts';
 import type { Comfort } from '../../scene/comfort.ts';
 import type { FloorPlan } from '../../scene/floors.ts';
 import { AccessDialog } from './access-dialog.tsx';
@@ -7,7 +8,7 @@ import { AccountsDialog } from './accounts-dialog.tsx';
 import { ComfortDialog } from './comfort-dialog.tsx';
 import { ConnectDialog } from './connect-dialog.tsx';
 import { DirectoryDialog } from './directory-dialog.tsx';
-import { MeDialog } from './me-dialog.tsx';
+import { ProfileDialog } from './profile-dialog.tsx';
 import { KeysDialog } from './keys-dialog.tsx';
 import type { StationName } from '../../scene/stations.ts';
 import { StationDialog } from './station-dialog.tsx';
@@ -32,6 +33,8 @@ interface Props {
   onStarted: (id: string) => void;
   me: Me | null;
   onMe: (me: Me) => void;
+  profile: Profile;
+  onProfile: (profile: Profile) => void;
 }
 
 /** The one dialog that is open, if there is one. */
@@ -40,8 +43,9 @@ export function Dialogs(props: Props) {
   if (name === 'task') {
     return <TaskDialog room={room} project={project} onClose={onClose} onStarted={onStarted} />;
   }
-  if (name === 'me' && props.me) {
-    return <MeDialog me={props.me} onMe={props.onMe} onClose={onClose} />;
+  if (name === 'me') {
+    const { me, onMe, profile, onProfile } = props;
+    return <ProfileDialog {...{ me, onMe, profile, onProfile, onClose }} />;
   }
   if (name === 'connect') return <ConnectDialog isOn={room.isConnected} onClose={onClose} />;
   if (name === 'accounts') return <AccountsDialog accounts={room.accounts} onClose={onClose} />;

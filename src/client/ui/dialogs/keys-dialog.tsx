@@ -46,6 +46,7 @@ const GROUPS: [title: TextKey, lines: Lines][] = [
       [['B'], 'new.title'],
       [['K'], 'bar.access'],
       [['T'], 'key.theme'],
+      [['M'], 'comfort.volume'],
       [['Esc'], 'panel.close'],
       [['?'], 'keys.title'],
     ],

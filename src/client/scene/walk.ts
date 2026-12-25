@@ -41,8 +41,9 @@ export function createWalk(
   onNear: (agentId: string | null) => void,
   /** In the cabin, looking at its doors. */
   onCabin: () => void,
+  onStep: (loud: number) => void,
 ) {
-  const walker = createWalker(isCalm);
+  const walker = createWalker(isCalm, onStep);
   const { at } = walker;
   const spot = new Vector3();
   let land: Solids = { boxes: [], circles: [] };
@@ -177,6 +178,8 @@ export function createWalk(
     isGoing: walker.isGoing,
     goTo: walker.goTo,
     hold: walker.hold,
+    wear: walker.wear,
+    screen: walker.screen,
     play: (name: Emote): void => {
       if (isOn && ride === null && !walker.isSitting()) walker.play(name);
     },

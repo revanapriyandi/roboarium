@@ -17,6 +17,7 @@ const TEXT: Record<keyof typeof LIMITS, (value: number) => string> = {
   mouse: (value) => `${Math.round(value * 100)}%`,
   lens: (value) => `${value}°`,
   back: (value) => `${value.toFixed(1)} m`,
+  volume: (value) => `${Math.round(value * 100)}%`,
 };
 
 /** How it feels to move. Every change counts at once, so that it can be tried. */

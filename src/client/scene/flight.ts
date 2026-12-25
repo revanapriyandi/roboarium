@@ -1,6 +1,6 @@
 // How the camera in the air gets to another place, and closer to it or further away. Everything
 // starts softly, and what is changed on the way goes on from where it is.
-import { Spherical, type Vector3 } from 'three';
+import { Spherical, Vector3 } from 'three';
 
 import { nearest } from './places.ts';
 import { pull, type Spring, springAt } from './spring.ts';
@@ -8,11 +8,15 @@ import { pull, type Spring, springAt } from './spring.ts';
 export interface Flight {
   to: Vector3;
   offset: Vector3;
+  /** Faster above 1, and how far it goes around on the way, in radians. */
+  pace?: number;
+  spin?: number;
 }
 
 const PACE = { flight: 4.2, wheel: 9, turn: 9 };
 /** For visitors who want less motion everything is there at once. */
 const AT_ONCE = 1e3;
+const UP = new Vector3(0, 1, 0);
 
 /** Moves `target`, and `offset` from it to the camera. Both belong to the view. */
 export function createFlight(target: Vector3, offset: Vector3, isCalm: boolean) {
@@ -24,8 +28,12 @@ export function createFlight(target: Vector3, offset: Vector3, isCalm: boolean) 
   return {
     /** Where it goes, which can still be moved. Null when it has arrived. */
     now: (): Flight | null => flight,
-    begin: (to: Vector3, way: Vector3): void => {
-      [flight, from, zoom, turn] = [{ to, offset: way }, null, null, null];
+    begin: (to: Vector3, way: Vector3, about: Pick<Flight, 'pace' | 'spin'> = {}): void => {
+      [flight, from, zoom, turn] = [{ to, offset: way, ...about }, null, null, null];
+    },
+    /** Somebody does not want to wait for the end of a long one. */
+    hurry: (): void => {
+      if (flight) flight.pace = 1;
     },
     stop: (): void => {
       [flight, turn] = [null, null];
@@ -54,9 +62,10 @@ export function createFlight(target: Vector3, offset: Vector3, isCalm: boolean) 
     tick: (passed: number): void => {
       if (flight) {
         from ??= { to: target.clone(), offset: offset.clone(), done: springAt(0) };
-        const share = isCalm ? 1 : pull(from.done, 1, PACE.flight, passed);
+        const share = isCalm ? 1 : pull(from.done, 1, PACE.flight * (flight.pace ?? 1), passed);
         target.lerpVectors(from.to, flight.to, share);
         offset.lerpVectors(from.offset, flight.offset, share);
+        if (flight.spin) offset.applyAxisAngle(UP, flight.spin * (1 - share));
         const left = offset.distanceTo(flight.offset) + target.distanceTo(flight.to);
         if (left < 0.02) flight = null;
       } else if (zoom) {

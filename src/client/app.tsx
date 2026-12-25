@@ -9,21 +9,25 @@ import { useMe } from './data/use-me.ts';
 import { useMeeting } from './data/use-meeting.ts';
 import { useNote } from './data/use-note.ts';
 import { useRoom } from './data/use-room.ts';
-import { useShortcuts } from './data/use-shortcuts.ts';
 import { useTheme } from './data/use-theme.ts';
+import { useTalk } from './data/use-talk.ts';
 import { useTitle } from './data/use-title.ts';
+import { useTravel } from './data/use-travel.ts';
 import { useShown } from './data/use-shown.ts';
 import { useVisitor } from './data/use-visitor.ts';
+import { useWorldKeys } from './data/use-world-keys.ts';
 import { isRelay } from './data/watch.ts';
 import { useLanguage } from './i18n/language.tsx';
-import type { Manner } from './scene/manner.ts';
 import type { GuardOf, Hit } from './scene/pointer.ts';
+import { USUAL } from './scene/comfort.ts';
 import type { Offer } from './scene/options.ts';
 import { Arrival } from './ui/arrival/arrival.tsx';
 import { AlertList } from './ui/alert-list.tsx';
 import { CrewBar } from './ui/crew-bar.tsx';
 import { type DialogName, Dialogs } from './ui/dialogs/dialogs.tsx';
 import { EmptyRoom } from './ui/empty-room.tsx';
+import { useWelcome } from './ui/entrance/use-welcome.ts';
+import { Welcome } from './ui/entrance/welcome.tsx';
 import { Gizmo } from './ui/gizmo.tsx';
 import { type Hovered, HoverTag } from './ui/hover-tag.tsx';
 import { LiftPanel } from './ui/lift-panel.tsx';
@@ -41,18 +45,16 @@ export function App() {
   const [project, setProject] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogName | null>(null);
-  const [visit, setVisit] = useState({ level: 1, at: 0 });
   const [hasRoamed, setHasRoamed] = useState(false);
   const { view, changeView, comfort, onComfort } = useVisitor();
   const [lift, setLift] = useState(0);
-  const [ridesAt, setRidesAt] = useState(0);
   const [level, setLevel] = useState<number | null>(null);
   const [note, tell] = useNote();
   const { isTouch } = useDevice();
   const { moves, steer, take, jump, show } = useMoves();
   const [emotesAt, setEmotesAt] = useState(0);
   const [offer, setOffer] = useState<Offer>(null);
-  const [manner, setManner] = useState<Manner | null>(null);
+  const [talk, onManner] = useTalk();
   const [nearId, setNearId] = useState<string | null>(null);
   const [hovered, setHovered] = useState<Hovered>({ hit: null, x: 0, y: 0 });
 
@@ -70,6 +72,11 @@ export function App() {
   const selected = received?.agents.find(({ id }) => id === selectedId);
   const near = received?.agents.find(({ id }) => id === nearId && id !== selectedId);
 
+  const open = selectedId ?? dialog;
+  const isIn = received !== null;
+  const welcome = useWelcome({ me, agents, isReady, isIn, open, volume: comfort.volume });
+  const { profile, onProfile, onDrawn } = welcome;
+  const { isOpen, isGreeting, canBuild } = welcome.entrance;
   useTitle(agents.filter(({ state }) => state === 'asking').length);
 
   const onHover = useCallback(
@@ -82,19 +89,12 @@ export function App() {
     [tell],
   );
   const onBlocked = useCallback(() => tell('guard.first'), [tell]);
-  /** Nobody sees how the visitor gets from one place to another. */
-  const blink = useCallback((then: () => void) => {
-    setRidesAt(Date.now());
-    setTimeout(then, 230);
-  }, []);
-  const goTo = (floor: number): void => {
-    setSelectedId(null);
-    const go = (): void => setVisit(({ at }) => ({ level: floor, at: at + 1 }));
-    if (!isWalking) return go();
-    // Outside there is no lift, and beside it nobody has to be brought there.
-    if (level === null || offer === 'lift') return go();
-    blink(go);
-  };
+  const { visit, ridesAt, blink, goTo } = useTravel({
+    isWalking,
+    level,
+    offer,
+    onLeave: () => setSelectedId(null),
+  });
   const flyTo = (path: string): void => {
     setProject(path);
     goTo(Math.max(plan.floors.findIndex((floor) => floor.path === path) + 1, 1));
@@ -122,27 +122,14 @@ export function App() {
   const close = (): void => setDialog(null);
   const highest = plan.floors.length;
   const climb = (way: number): void => goTo(Math.min(Math.max((level ?? 0) + way, 0), highest));
-  useShortcuts({
-    Digit: (floor) => floor <= highest && goTo(floor),
-    KeyH: () => flyTo(project),
-    KeyV: changeView,
-    KeyO: () => setDialog('comfort'),
-    Escape: () => setSelectedId(null),
-    KeyJ: () => setSelectedId((was) => nextAsking(agents, was) ?? was),
-    KeyN: () => !isRelay && setDialog('task'),
-    KeyB: planProject,
-    KeyK: () => setDialog('access'),
-    KeyT: toggle,
-    '?': () => setDialog('keys'),
-    // In the air, the same keys move the camera.
-    ...(isWalking && {
-      Numpad: (floor) => floor <= highest && goTo(floor),
-      KeyE: act,
-      Space: jump,
-      KeyG: () => setEmotesAt(Date.now()),
-      PageUp: () => climb(1),
-      PageDown: () => climb(-1),
-    }),
+  useWorldKeys({
+    ...{ highest, level, isWalking, comfort, onComfort, goTo, changeView, toggle, act, jump },
+    onHome: () => flyTo(project),
+    onOpen: setDialog,
+    onClose: () => setSelectedId(null),
+    onNext: () => setSelectedId((was) => nextAsking(agents, was) ?? was),
+    onProject: planProject,
+    onEmotes: () => setEmotesAt(Date.now()),
   });
   const follow = (id: string | null): void => {
     setDialog(null);
@@ -151,32 +138,37 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Stage
-        shown={shown}
-        visit={visit}
-        lift={lift}
-        selectedId={selectedId}
-        isDark={isDark}
-        view={seen}
-        comfort={comfort}
-        onPick={setSelectedId}
-        onHover={onHover}
-        onRoam={onRoam}
-        onNear={setNearId}
-        onGuard={onGuard}
-        onManner={setManner}
-        onLevel={setLevel}
-        onOffer={setOffer}
-        onUse={use}
-        onBlocked={onBlocked}
-        moves={moves}
-        forecast={forecast}
-        gatheredAt={gatheredAt}
-      />
-      <div className="hud">
+      {canBuild && (
+        <Stage
+          shown={shown}
+          visit={visit}
+          lift={lift}
+          selectedId={selectedId}
+          isDark={isDark}
+          view={seen}
+          comfort={comfort}
+          onPick={setSelectedId}
+          onHover={onHover}
+          onRoam={onRoam}
+          onNear={setNearId}
+          onGuard={onGuard}
+          onManner={onManner}
+          onDrawn={onDrawn}
+          isOpen={isOpen}
+          shirt={profile.shirt}
+          onLevel={setLevel}
+          onOffer={setOffer}
+          onUse={use}
+          onBlocked={onBlocked}
+          moves={moves}
+          forecast={forecast}
+          gatheredAt={gatheredAt}
+        />
+      )}
+      <div className="hud" data-waits={!isOpen || undefined}>
         {ridesAt > 0 && <div key={ridesAt} className="blink" />}
         <LevelTitle
-          level={received ? level : null}
+          level={received && !isGreeting ? level : null}
           name={plan.floors[(level ?? 0) - 1]?.name ?? t('lift.lobby')}
         />
         <TopBar
@@ -189,7 +181,8 @@ export function App() {
           onTheme={toggle}
           onView={changeView}
           onOpen={setDialog}
-          member={me?.account?.name}
+          isLoud={comfort.volume > 0}
+          onSound={() => onComfort({ ...comfort, volume: comfort.volume ? 0 : USUAL.volume })}
         />
         <Notices isLost={isLost} note={note} />
         {received && plan.floors.length > 0 && !(isTouch && isWalking) && (
@@ -228,7 +221,8 @@ export function App() {
         <SidePanel
           room={all}
           agent={selected}
-          manner={isWalking ? (manner ?? (nearId === selectedId ? 'lean' : 'phone')) : null}
+          manner={isWalking ? (talk.manner ?? 'phone') : null}
+          isOnScreen={talk.isOnScreen}
           meeting={meeting}
           onMeeting={setMeeting}
           onSelect={setSelectedId}
@@ -250,8 +244,11 @@ export function App() {
           onStarted={follow}
           me={me}
           onMe={setMe}
+          profile={profile}
+          onProfile={onProfile}
         />
       </div>
+      <Welcome {...welcome} />
     </MotionConfig>
   );
 }

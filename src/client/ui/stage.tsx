@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Forecast } from '../../shared/types.ts';
 import { crowd } from '../data/crowd.ts';
 import { nav } from '../data/nav.ts';
+import { sound } from '../sound/sound.ts';
 import type { Moves } from '../data/use-moves.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import type { Shown } from '../scene/shown.ts';
@@ -28,7 +29,12 @@ interface Props {
   onRoam: () => void;
   onNear: (id: string | null) => void;
   onGuard: (guard: GuardOf) => void;
-  onManner: (manner: Manner | null) => void;
+  /** The curtain is up, and the visitor may come in. */
+  isOpen: boolean;
+  /** The first picture is there. */
+  onDrawn: () => void;
+  shirt: string;
+  onManner: (manner: Manner | null, isOnScreen: boolean) => void;
   onLevel: (level: number | null) => void;
   onOffer: (offer: Offer) => void;
   onUse: (thing: Exclude<Offer, null>) => void;
@@ -65,6 +71,9 @@ export function Stage(props: Props) {
     onOffer,
     onUse,
     onBlocked,
+    isOpen,
+    onDrawn,
+    shirt,
     moves: { steer, actedAt, jumpedAt, emote },
     forecast,
     gatheredAt,
@@ -84,6 +93,7 @@ export function Stage(props: Props) {
         before: stay.current,
         crowd,
         nav,
+        sound,
         onPick,
         onHover,
         onRoam,
@@ -123,7 +133,21 @@ export function Stage(props: Props) {
     if (shown) scene?.show(shown);
   }, [scene, shown]);
   useEffect(() => scene?.setComfort(comfort), [scene, comfort]);
-  useEffect(() => scene?.look(view), [scene, view]);
+  useEffect(() => {
+    if (isOpen) scene?.look(view);
+  }, [scene, view, isOpen]);
+  useEffect(() => scene?.wear(shirt), [scene, shirt]);
+  useEffect(() => {
+    if (!scene) return undefined;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(onDrawn));
+    return () => cancelAnimationFrame(frame);
+  }, [scene, onDrawn]);
+  useEffect(() => {
+    if (!isOpen || !scene) return undefined;
+    const events = ['pointerdown', 'keydown'] as const;
+    for (const event of events) window.addEventListener(event, scene.hurry);
+    return () => events.forEach((event) => window.removeEventListener(event, scene.hurry));
+  }, [scene, isOpen]);
   useCall(scene, visit.at, (one) => one.visit(visit.level));
   useCall(scene, actedAt, (one) => one.act());
   useCall(scene, jumpedAt, (one) => one.jump());

@@ -37,6 +37,7 @@ const en: Record<NoticeName, NoticeText> = {
           'The files of your projects. Roboarium never sends them.',
           'Passwords and keys of your AI accounts. Roboarium does not open the files with them.',
           'Your home folder, which is often your name. It is replaced by ~ in every text.',
+          'Your profile and your settings. They stay in this browser.',
         ],
       },
       {
@@ -172,6 +173,7 @@ const id: Record<NoticeName, NoticeText> = {
           'Berkas project Anda. Roboarium tidak pernah mengirimnya.',
           'Kata sandi dan kunci akun AI Anda. Roboarium tidak membuka berkas yang menyimpannya.',
           'Folder pribadi Anda, yang sering berisi nama Anda. Di semua teks diganti menjadi ~.',
+          'Profil dan pengaturan Anda. Keduanya tersimpan di browser ini.',
         ],
       },
       {

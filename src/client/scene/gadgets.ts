@@ -1,7 +1,8 @@
 // What the visitor holds while they talk to an agent, and how they hold it. The phone goes along
 // with the hand, and the laptop lies on the knees.
-import { Group, type Object3D, Vector3 } from 'three';
+import { Group, type Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 
+import type { Screen } from './closeup.ts';
 import { box, ease, group, lit, matte } from './kit.ts';
 import type { Bend } from './life.ts';
 import type { createLimbs } from './limbs.ts';
@@ -13,8 +14,17 @@ const OPEN = 1.9;
 /** Of the knees above the seat, and before the hips. */
 const LAP = { high: 0.2, ahead: 0.4 };
 
+/** On which one can read, in metres. */
+const GLASS = { phone: [0.072, 0.15], laptop: [0.33, 0.205] } as const;
+/** The screens look back at who holds them. */
+const BACK = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+
+/** Whoever talks face to face bends down as well, but there is nothing to read. */
+type Pose = Exclude<Manner, 'computer'>;
+const poseOf = (manner: Manner | null): Pose | null => (manner === 'computer' ? 'lean' : manner);
+
 /** `s` is the time in seconds: thumbs and fingers write. */
-const POSES: Record<Manner, (s: number) => Bend[]> = {
+const POSES: Record<Pose, (s: number) => Bend[]> = {
   phone: (s) => [
     ['Bip01_R_UpperArm', 0.5, 0.1],
     ['Bip01_R_Forearm', 1.28, 0.5],
@@ -50,48 +60,54 @@ const POSES: Record<Manner, (s: number) => Bend[]> = {
     ['Bip01_R_Foot', 0.2],
   ],
 };
-const NAMES = Object.keys(POSES) as Manner[];
+const NAMES = Object.keys(POSES) as Pose[];
 
-function phoneOf(): Group {
+function phoneOf() {
   const [case_, glass] = [matte('#20262b', 0.4), lit('#bfe9ff', 1.1)];
-  // The screen looks back at who holds it.
-  return group(
-    box([0.082, 0.168, 0.011], case_, [0, 0, 0], 0.005),
-    box([0.072, 0.15, 0.004], glass, [0, 0, -0.006], 0.002),
-  );
+  const screen = box([...GLASS.phone, 0.004], glass, [0, 0, -0.006], 0.002);
+  return { root: group(box([0.082, 0.168, 0.011], case_, [0, 0, 0], 0.005), screen), screen };
 }
 
 function laptopOf() {
   const [shell, keys, glass] = [matte('#aeb8bd', 0.45), matte('#20262b'), lit('#bfe9ff', 0.9)];
-  const lid = group(
-    box([0.36, 0.24, 0.012], shell, [0, 0.12, 0], 0.005),
-    box([0.33, 0.205, 0.004], glass, [0, 0.125, -0.007], 0.002),
-  );
+  const screen = box([...GLASS.laptop, 0.004], glass, [0, 0.125, -0.007], 0.002);
+  const lid = group(box([0.36, 0.24, 0.012], shell, [0, 0.12, 0], 0.005), screen);
   lid.position.set(0, 0.012, 0.125);
   const root = group(
     box([0.36, 0.018, 0.25], shell, [0, 0, 0], 0.006),
     box([0.31, 0.006, 0.12], keys, [0, 0.01, 0.03], 0.002),
     lid,
   );
-  return { root, lid };
+  return { root, lid, screen };
 }
 
 export function createGadgets(model: Object3D, limbs: ReturnType<typeof createLimbs>) {
-  const [phone, laptop] = [phoneOf(), laptopOf()];
+  const [mobile, laptop] = [phoneOf(), laptopOf()];
+  const { root: phone } = mobile;
   const things = new Group();
   things.add(phone, laptop.root);
   const hand = model.getObjectByName('Bip01_R_Hand')!;
-  const shares: Record<Manner, number> = { phone: 0, laptop: 0, lean: 0 };
+  const shares: Record<Pose, number> = { phone: 0, laptop: 0, lean: 0 };
   const spot = new Vector3();
   let time = 0;
 
   return {
     root: things,
+    /** The screen in the hands, once it is out. */
+    screen: (manner: Manner | null): Screen | null => {
+      if ((manner !== 'phone' && manner !== 'laptop') || shares[manner] < 0.9) return null;
+      const glass: Mesh = (manner === 'phone' ? mobile : laptop).screen;
+      glass.updateWorldMatrix(true, false);
+      const [wide, high] = GLASS[manner];
+      const turn = glass.getWorldQuaternion(new Quaternion()).multiply(BACK);
+      const at = new Vector3(0, 0, -0.002).applyMatrix4(glass.matrixWorld);
+      return { at, turn, wide, high };
+    },
     /** `calm` is 1 for somebody who stands or sits still, and less for one who walks. */
     bend: (passed: number, facing: number, manner: Manner | null, calm: number): void => {
       time += passed;
       for (const name of NAMES) {
-        shares[name] += ((name === manner ? 1 : 0) - shares[name]) * ease(6, passed);
+        shares[name] += ((name === poseOf(manner) ? 1 : 0) - shares[name]) * ease(6, passed);
         // Whoever walks reads on, but nobody walks bent over.
         const most = name === 'phone' ? 0.45 + calm * 0.55 : calm;
         limbs.bend(facing, POSES[name](time), shares[name] * most);

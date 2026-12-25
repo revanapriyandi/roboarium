@@ -2,6 +2,19 @@
 
 All notable changes are listed here, following [Keep a Changelog](https://keepachangelog.com) and [Semantic Versioning](https://semver.org).
 
+## [0.1.3] - 2026-12-25
+
+### Added
+
+- The camera goes up to the screen: of the phone in the hand, of the laptop on the knees, or of the computer on the desk of an agent. What it does and what you write lies right on that screen.
+- An entrance: a curtain that shows how far the city is, a word to whoever has just signed in, and a flight from the sky down to the street, where you are greeted.
+- A profile with your name and the colour of your shirt. It stays in the browser.
+- Sound, made in the browser without any file: steps, the lift, the guard, rain, birds and crickets, and a call when an agent needs you. `M` turns it off.
+
+### Changed
+
+- Bubbles fit every size of screen, and a long task shows its beginning first.
+
 ## [0.1.2] - 2026-12-25
 
 ### Added

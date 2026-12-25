@@ -22,12 +22,13 @@ interface Props {
   onTheme: () => void;
   onView: () => void;
   onOpen: (dialog: DialogName) => void;
-  /** Who is signed in, on a hosted Roboarium. */
-  member: string | undefined;
+  isLoud: boolean;
+  onSound: () => void;
 }
 
 export function TopBar(props: Props) {
-  const { room, project, isDark, view, onProject, onTheme, onView, onOpen, member } = props;
+  const { room, project, isDark, view, onProject, onTheme, onView, onOpen, isLoud, onSound } =
+    props;
   const { t, notices, toggle } = useLanguage();
   const { projects, isConnected, isDemo } = room;
   return (
@@ -73,7 +74,7 @@ export function TopBar(props: Props) {
               onClick={() => onOpen('access')}
             />
           )}
-          {member && <MenuItem icon="account" label={member} onClick={() => onOpen('me')} />}
+          <MenuItem icon="smile" label={t('profile.title')} onClick={() => onOpen('me')} />
           {!isRelay && (
             <>
               <MenuItem
@@ -94,6 +95,12 @@ export function TopBar(props: Props) {
             label={t(isDark ? 'bar.light' : 'bar.dark')}
             shortcut="T"
             onClick={onTheme}
+          />
+          <MenuItem
+            icon={isLoud ? 'mute' : 'sound'}
+            label={t(isLoud ? 'bar.mute' : 'bar.sound')}
+            shortcut="M"
+            onClick={onSound}
           />
           <MenuItem icon="language" label={t('bar.language')} onClick={toggle} />
           <MenuItem

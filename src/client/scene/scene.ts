@@ -5,19 +5,22 @@ import { type Comfort, USUAL } from './comfort.ts';
 import { createBuilding } from './building.ts';
 import { clean } from './clean.ts';
 import { startClock } from './clock.ts';
+import { createEntering } from './entering.ts';
 import { createHands } from './hands.ts';
 import { GATE, heightOf } from './house.ts';
 import { NOTHING } from './nothing.ts';
 import { createPeople } from './people.ts';
 import { createNeighbours } from './neighbours.ts';
+import { createNoises } from './noises.ts';
 import { paletteOf } from './palette.ts';
 import { createLook } from './look.ts';
 import type { Shown } from './shown.ts';
 import { createOffers } from './offers.ts';
-import type { SceneOptions, Stay, ViewName } from './options.ts';
+import type { SceneOptions, Stay } from './options.ts';
 import { createRoam } from './roam.ts';
 import { MEETING } from './plans.ts';
 import { createSigns } from './signs.ts';
+import { steeringOf } from './steering.ts';
 import { createTalk } from './talk.ts';
 import { createView } from './view.ts';
 import { createWalk } from './walk.ts';
@@ -28,24 +31,32 @@ import { createWorld } from './world/world.ts';
 const LOOK_AGAIN = 1; // seconds
 /** A floor with offices is wider, and is seen from further away. */
 const WIDER = 1.2;
-/** Which way the camera looks: at the building from the street, and out of the lift. */
-const [NORTH, EAST] = [0, -Math.PI / 2];
+/** Which way the camera looks out of the lift. */
+const EAST = -Math.PI / 2;
 
 export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   const { isDark, isCalm } = options;
   const palette = paletteOf(isDark);
-  const view = createView(canvas, isCalm, options.onRoam);
+  const view = createView(canvas, isCalm, options.onRoam, (on) => options.nav.onScreen?.(on));
   const world = createWorld(view.scene, isDark);
   const building = createBuilding(palette, isCalm);
   const neighbours = createNeighbours(palette, isCalm, () => options.onGuard('other'));
-  const walk = createWalk(isCalm, building, neighbours, options.onNear, () => view.turnTo(EAST));
+  const walk = createWalk(
+    isCalm,
+    building,
+    neighbours,
+    options.onNear,
+    () => view.turnTo(EAST),
+    (loud) => options.sound.step(loud, building.hasVisitor()),
+  );
+  const makeNoise = createNoises(options.sound, walk, building, isDark);
   const signs = createSigns(palette, building);
   const talk = createTalk(canvas, walk, building, view, options);
   let comfort = USUAL;
   const people = createPeople(isCalm, walk, options.crowd);
   const offers = createOffers({ building, neighbours, people }, walk, options.onOffer);
   const look = createLook(canvas, {
-    onWheel: (way, x, y) => view.zoom(way, comfort, [x, y]),
+    onWheel: (way, x, y) => talk.stepBack() || view.zoom(way, comfort, [x, y]),
     isOnFoot: walk.isOn,
   });
   const roam = createRoam(
@@ -62,7 +73,6 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   view.scene.add(signs.root, people.root);
 
   let shown: Shown = NOTHING;
-  let stayed = options.before?.walker ?? null;
   let [selected, level]: [string | null, number | null] = [null, null];
   let hasArrived = options.before !== null;
   if (options.before) view.resume(options.before.eye, options.before.target);
@@ -111,15 +121,12 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     visit,
   });
 
-  options.nav.camera = {
-    ...view,
-    zoom: (way) => view.zoom(way, comfort),
-    focus: () => {
-      const place = selected ? building.whereIs(selected) : null;
-      if (place) view.follow(place);
-      else flyTo(building.openLevel() ?? 1);
-    },
+  const focus = (): void => {
+    const place = selected ? building.whereIs(selected) : null;
+    if (place) view.follow(place);
+    else flyTo(building.openLevel() ?? 1);
   };
+  options.nav.camera = steeringOf(view, () => comfort, focus);
 
   const tick = (passed: number): void => {
     time += passed;
@@ -134,7 +141,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       walk.tick(passed, speed, { cars: world.carBoxes(), people: people.circles() });
     } else view.drift(speed.multiplyScalar(passed));
     const isOnFoot = walk.isOn() && view.isOnFoot();
-    walk.hide(view.hidesBody());
+    walk.hide(view.hidesBody() && !talk.screen());
     const visitor = walk.now(isOnFoot);
     building.tick({
       time,
@@ -175,6 +182,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       view: quaternion,
       words: shown.labels.guard,
     });
+    makeNoise(world.rain(), eye.y);
     world.enrich(view.level());
     world.tick({
       time: isCalm ? 0 : time,
@@ -183,9 +191,11 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       subject: view.target,
       walker: isOutside ? walk.at : null,
     });
+    talk.tick(selected);
     view.tick(passed, {
       robot: selected ? building.whereIs(selected) : null,
-      hasPanel: (selected !== null && !talk.isBubble()) || shown.meeting !== null,
+      hasPanel: (selected !== null && talk.isAside()) || shown.meeting !== null,
+      screen: talk.screen(),
       visitor: walk.isOn() ? walk.at : null,
       isSitting: walk.isSitting(),
       sideways: roam.sideways(),
@@ -193,7 +203,6 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       walls: walk.isOn() ? building.wallsFor(visitor) : null,
       comfort,
     });
-    talk.tick(selected);
     if (!walk.isOn()) options.nav.onTurn?.(view.facing());
   };
   show();
@@ -202,10 +211,10 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
   return {
     show: (next: Shown): void => {
       const wasStranger = shown.isStranger;
-      const isFirst = shown === NOTHING;
+      const isWarm = shown !== NOTHING;
       shown = next;
       show();
-      if (isFirst) view.warm();
+      if (!isWarm) view.warm();
       // From high above down to the first floor, once. And in, when the owner opened the door.
       const isNew = !hasArrived || wasStranger !== next.isStranger;
       if (isNew && !walk.isOn()) visit(1);
@@ -225,6 +234,8 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
     /** Does what is offered. */
     act: offers.act,
     jump: walk.jump,
+    wear: walk.wear,
+    hurry: view.hurry,
     emote: people.emote,
     setForecast: world.setForecast,
     setComfort: (next: Comfort): void => {
@@ -240,20 +251,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions) {
       if (place && !walk.isOn()) view.follow(place);
       else if (walk.isOn() && view.isAway()) view.joinVisitor(walk.at);
     },
-    /** On foot it begins on the street in front of the building, and in the air at a floor. */
-    look: (name: ViewName): void => {
-      view.enterEyes(name === 'eyes');
-      const isOn = name !== 'air';
-      if (isOn === walk.isOn()) return;
-      const last = walk.level();
-      walk.switchTo(isOn);
-      const place = stayed;
-      stayed = null;
-      if (!isOn) return visit(last || 1);
-      if (place) walk.put(place.at, place.turn);
-      else walk.startOutside();
-      view.joinVisitor(walk.at, place ? undefined : NORTH);
-    },
+    look: createEntering(walk, view, options.before, visit),
     /** Null as long as nobody has seen anything. */
     stay: (): Stay | null =>
       hasArrived

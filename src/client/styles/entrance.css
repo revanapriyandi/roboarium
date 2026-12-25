@@ -1,0 +1,382 @@
+/* The curtain in front of the city, and what stands on it. */
+@property --hole {
+  inherits: false;
+  initial-value: 0%;
+  syntax: '<percentage>';
+}
+
+.hud[data-waits] {
+  visibility: hidden;
+}
+
+.hud[data-waits] * {
+  animation: none !important;
+}
+
+.entrance {
+  --paper: #121a1d;
+  --sunk: #223036;
+  --ink: #eef4f3;
+  --soft: #a5b6b8;
+  --line: #34464c;
+  --action: #7fe0c4;
+  --on-action: #08110f;
+  --spring: linear(0, 0.34 7%, 0.86 19%, 1.05 30%, 1.03 44%, 0.995 62%, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden auto;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 38%, #1d4a44, #0d1f21 55%, #070e10);
+  color: var(--ink);
+  color-scheme: dark;
+  text-align: center;
+}
+
+/* It opens from the robot outwards, as an eye does. */
+.entrance[data-phase='open'] {
+  --hole: 150%;
+
+  mask: radial-gradient(circle at 50% 44%, transparent var(--hole), #000 calc(var(--hole) + 0.4%));
+  pointer-events: none;
+  transition: --hole 1.15s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+@starting-style {
+  .entrance[data-phase='open'] {
+    --hole: 0%;
+  }
+}
+
+.entrance > :not(.skyline) {
+  position: relative;
+}
+
+.skyline {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.1vw;
+  height: 46%;
+  opacity: 0.7;
+}
+
+.skyline i {
+  flex: var(--wide) 0 0;
+  height: var(--high);
+  border-radius: 5px 5px 0 0;
+  background:
+    linear-gradient(#0c181a00 40%, #0a1416),
+    repeating-linear-gradient(90deg, #0000 0 9px, #122629 9px 15px),
+    repeating-linear-gradient(#ffd98a 0 6px, #122629 6px 17px);
+  transform-origin: bottom;
+  animation:
+    house-up 0.9s calc(var(--i) * 70ms) var(--spring) backwards,
+    lights-on 2.6s calc(0.4s + var(--i) * 130ms) backwards;
+}
+
+.entrance[data-phase='open'] .skyline i {
+  transform: translateY(105%);
+  transition: transform 0.7s calc(var(--i) * 25ms) ease-in;
+}
+
+@keyframes house-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes lights-on {
+  from {
+    filter: brightness(0.35) saturate(0.2);
+  }
+}
+
+.splash {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  margin-bottom: 24vh;
+}
+
+@media (height < 520px) {
+  .splash {
+    margin-bottom: 0;
+  }
+
+  .skyline {
+    opacity: 0.25;
+  }
+}
+
+.splash h1 {
+  display: flex;
+  overflow: hidden;
+  font-size: clamp(2.5rem, 9vw, 4.6rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.splash h1 span {
+  animation: letter-up 0.7s calc(0.3s + var(--i) * 45ms) var(--spring) backwards;
+}
+
+@keyframes letter-up {
+  from {
+    transform: translateY(105%) rotate(9deg);
+  }
+}
+
+.loading {
+  overflow: hidden;
+  width: min(19rem, 70vw);
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.loading i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3fae95, #ffc21a);
+  transform-origin: left;
+}
+
+.loading-text {
+  display: flex;
+  justify-content: space-between;
+  width: min(19rem, 70vw);
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+
+.loading-text b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.entrance[data-phase='open'] .splash {
+  opacity: 0;
+  transform: scale(1.35);
+  transition:
+    opacity 0.35s,
+    transform 0.6s ease-in;
+}
+
+.mascot {
+  overflow: visible;
+}
+
+.mascot-head {
+  transform-origin: 16px 29px;
+  animation: mascot-in 0.8s var(--spring) backwards;
+}
+
+.mascot-helmet {
+  transform-origin: 16px 13px;
+  animation: helmet-on 0.75s 0.45s cubic-bezier(0.5, 0, 0.3, 1.5) backwards;
+}
+
+.mascot-eyes {
+  transform-origin: 16px 21px;
+  animation:
+    mascot-blink 3.6s 1.6s infinite,
+    mascot-look 7s 1.8s ease-in-out infinite;
+}
+
+@keyframes mascot-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.5);
+  }
+}
+
+@keyframes helmet-on {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-24deg);
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  92%,
+  100% {
+    scale: 1;
+  }
+
+  96% {
+    scale: 1 0.1;
+  }
+}
+
+@keyframes mascot-look {
+  0%,
+  30%,
+  100% {
+    translate: 0;
+  }
+
+  40%,
+  55% {
+    translate: -1.6px;
+  }
+
+  65%,
+  85% {
+    translate: 1.6px;
+  }
+}
+
+.signed {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  animation:
+    signed-in 0.7s var(--spring) backwards,
+    signed-ring 1.3s 0.25s ease-out;
+}
+
+.signed .icon {
+  stroke-width: 3;
+}
+
+.signed path {
+  stroke-dasharray: 26;
+  animation: signed-draw 0.5s 0.35s ease-out backwards;
+}
+
+.splash h2 {
+  font-size: clamp(1.7rem, 5vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+.splash:has(.signed) > :is(h2, p) {
+  animation: letter-up-soft 0.6s 0.45s var(--spring) backwards;
+}
+
+@keyframes signed-in {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes signed-ring {
+  from {
+    box-shadow: 0 0 0 0 rgb(127 224 196 / 70%);
+  }
+
+  to {
+    box-shadow: 0 0 0 90px rgb(127 224 196 / 0%);
+  }
+}
+
+@keyframes signed-draw {
+  from {
+    stroke-dashoffset: 26;
+  }
+}
+
+@keyframes letter-up-soft {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+.meet {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  width: min(29rem, 100%);
+  padding: 26px;
+  border-radius: 24px;
+  background: rgb(18 26 29 / 95%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 8%),
+    0 24px 60px rgb(0 0 0 / 45%);
+  animation: letter-up-soft 0.6s var(--spring) backwards;
+}
+
+.meet > * {
+  animation: letter-up-soft 0.6s calc(0.12s + var(--n, 0) * 70ms) var(--spring) backwards;
+}
+
+.meet > :nth-child(3) {
+  --n: 1;
+}
+
+.meet > :nth-child(4) {
+  --n: 2;
+}
+
+.meet > :nth-child(5) {
+  --n: 3;
+}
+
+.meet h2 {
+  font-size: 1.6rem;
+}
+
+.meet > .button {
+  min-height: 46px;
+  padding-inline: 24px;
+}
+
+.greeting {
+  position: fixed;
+  top: 15%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  color: #ffffff;
+  text-align: center;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 70%);
+  pointer-events: none;
+  translate: -50%;
+}
+
+.greeting h2 {
+  font-size: clamp(1.9rem, 6vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.greeting h2 > span {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0 0.06em 0.12em;
+}
+
+.greeting h2 > span > span {
+  display: inline-block;
+}
+
+.greeting p {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrance *,
+  .entrance {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

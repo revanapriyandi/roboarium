@@ -1,10 +1,13 @@
 // Renderer and camera: flying to a place, following a robot, and looking around freely.
 import { NeutralToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 
+import type { ScreenPlace } from '../data/nav.ts';
+import { createAside } from './aside.ts';
 import { CLOSEST, createAir, FARTHEST, TILT } from './air.ts';
-import { BODY, createEyes, type Walls } from './eyes.ts';
+import { BODY, createEyes } from './eyes.ts';
 import type { Comfort } from './comfort.ts';
-import type { Turn } from './look.ts';
+import { createCloseUp } from './closeup.ts';
+import type { Company } from './company.ts';
 import { createFlight } from './flight.ts';
 import { FOCUS } from './house.ts';
 import { ease } from './kit.ts';
@@ -22,32 +25,22 @@ const WIDEST = 1.55;
 const CLOSE = 11;
 /** Of the camera in the air, in degrees from top to bottom. */
 const LENS = 46;
+/** Where the camera begins when somebody comes into the city, as seen from them, and how slowly it
+ * comes down from there. */
+const SKY = new Vector3(26, 78, 96);
+const SWEEP = { pace: 0.64, spin: 1.5 };
 /** Radians for every point that the mouse goes with the right button down. */
 const SPIN = 0.003;
 /** Up there the same turn of the wheel goes much further, so it counts less. */
 const IN_AIR = 0.5;
 const UP = new Vector3(0, 1, 0);
-/** The same width at which the panel becomes a sheet, in panel.css. */
-const NARROW = 720;
 
-/** Whom the camera looks at. */
-export interface Company {
-  /** The robot that is selected. It stands beside an open panel. */
-  robot: Vector3 | null;
-  /** The visitor, while walking. */
-  visitor: Vector3 | null;
-  /** From -1 for left to 1 for right, with the arrow keys. */
-  sideways: number;
-  look: Turn;
-  /** What the camera may not go through. */
-  walls: Walls | null;
-  comfort: Comfort;
-  /** Something covers one side of the picture. */
-  hasPanel: boolean;
-  isSitting: boolean;
-}
-
-export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: () => void) {
+export function createView(
+  canvas: HTMLCanvasElement,
+  isCalm: boolean,
+  onRoam: () => void,
+  onScreen: (place: ScreenPlace | null) => void,
+) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -109,16 +102,8 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
   observer.observe(canvas);
   resize();
 
-  // Half of what the panel covers: beside the scene on a desk, below it on a phone.
-  let aside = 0;
-  const makeRoom = (isPanelOpen: boolean, passed: number): void => {
-    const wish = isPanelOpen ? 1 : 0;
-    if (Math.abs(wish - aside) < 0.001 && !isPanelOpen) return camera.clearViewOffset();
-    aside += (wish - aside) * (isCalm ? 1 : ease(5, passed));
-    const { clientWidth: wide, clientHeight: high } = canvas;
-    const [x, y] = wide < NARROW ? [0, high * 0.27 * aside] : [190 * aside, 0];
-    camera.setViewOffset(wide, high, x, y, wide, high);
-  };
+  const makeRoom = createAside(camera, canvas, isCalm);
+  const closeUp = createCloseUp(camera, canvas, isCalm, onScreen);
 
   /** From here a whole floor fits into the window. */
   const reach = (): number => Math.min(FAR * Math.max(WIDEST / camera.aspect, 1), 70);
@@ -155,6 +140,16 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
       else eyes.face(theta);
       flight.begin(at.clone(), new Vector3());
     },
+    /** Down from the sky to the visitor, once around them. */
+    sweepTo: (at: Vector3, theta: number): void => {
+      isFollowing = false;
+      target.copy(at);
+      camera.position.addVectors(at, SKY);
+      eyes.face(theta);
+      flight.begin(at.clone(), new Vector3(), isCalm ? {} : SWEEP);
+    },
+    hurry: flight.hurry,
+    canRead: closeUp.canRead,
     /** Looks this way from now on, as when the doors of a lift open. */
     turnTo: eyes.turnTo,
     face: eyes.face,
@@ -235,6 +230,7 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
     tick: (passed: number, company: Company): void => {
       const { robot, visitor, look, comfort, hasPanel } = company;
       quality.choose(comfort.graphics);
+      closeUp.restore();
       const isWithRobot = robot !== null && isFollowing;
       offset.subVectors(camera.position, target);
       isOnFoot = visitor !== null && !isWithRobot;
@@ -279,6 +275,7 @@ export function createView(canvas: HTMLCanvasElement, isCalm: boolean, onRoam: (
         else camera.lookAt(target);
       }
       makeRoom(hasPanel, passed);
+      closeUp.tick(passed, isOnFoot ? company.screen : null);
       if (shown !== quality.level() || pictures % 30 === 0) sharpen();
       // Shadows cost as much as the picture itself, and may be a little late.
       renderer.shadowMap.needsUpdate = pictures % quality.level().shadowEvery === 0;

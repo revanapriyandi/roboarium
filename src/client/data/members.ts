@@ -13,6 +13,8 @@ import { forgetDevice, readDevice } from './device.ts';
 
 const LOOK_AGAIN = 2000;
 const PLACE = 'roboarium-home';
+/** Remembers in this tab that somebody left to sign in, so that they are greeted when they are back. */
+export const SIGNED = 'roboarium-signed';
 
 /** Where the own computer is, and the key to it. It stays in this browser. */
 interface Home {

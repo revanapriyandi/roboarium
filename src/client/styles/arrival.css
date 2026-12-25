@@ -18,6 +18,34 @@
   animation: arrive 0.7s var(--spring) backwards;
 }
 
+/* One after the other, from the top. */
+.arrival > * {
+  animation: arrive-part 0.55s calc(0.12s + var(--n, 0) * 55ms) var(--spring) backwards;
+}
+
+.arrival > :nth-child(2) {
+  --n: 1;
+}
+
+.arrival > :nth-child(3) {
+  --n: 2;
+}
+
+.arrival > :nth-child(4) {
+  --n: 3;
+}
+
+.arrival > :nth-child(n + 5) {
+  --n: 4;
+}
+
+@keyframes arrive-part {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
 @keyframes arrive {
   from {
     opacity: 0;
